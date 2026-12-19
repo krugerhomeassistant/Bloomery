@@ -194,6 +194,7 @@ class Engine:
         elif d == s.ovulation:
             phase = "ovulation"
             info["kind"] = "ovulation"
+            info["ovulation_confirmed"] = s.ovulation_confirmed
         elif s.fertile_start <= d <= s.fertile_end:
             phase = "fertile"
             info["kind"] = "fertile"

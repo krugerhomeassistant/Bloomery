@@ -3,6 +3,7 @@ import { addDays, getDay, parseISO } from 'date-fns'
 import { format, t, weekdayLabel } from '../i18n'
 import { useApp } from '../state'
 import LanguageSelect from '../components/LanguageSelect'
+import { ovulationStyle } from '../ovulation'
 import { Heart } from 'lucide-react'
 import { api, type Overview, type Pregnancy, type Status } from '../api'
 import { CycleRing } from '../components/CycleRing'
@@ -15,7 +16,7 @@ type View = {
 }
 const KIND: Record<string, string> = {
   period: 'bg-pink-500 text-white', predicted_period: 'border-2 border-dashed border-pink-400 text-pink-500',
-  fertile: 'text-teal-500 font-black', ovulation: 'border-2 border-dashed border-teal-400 bg-teal-50 text-teal-600',
+  fertile: 'text-teal-500 font-black', ovulation: ovulationStyle(),
 }
 
 /** Read-only partner view, opened from a share link. No login. */

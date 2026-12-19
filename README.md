@@ -37,7 +37,7 @@ Period apps know some of the most personal data about you, and most of them live
 A big, colour-coded **cycle ring** that tells you what matters right now: *Period · Day 2*, *Ovulation in 3 days*, *Period in 12 days* or *Late by 2 days*, with your chance of pregnancy and a week strip on top.
 
 ### 📅 Calendar
-Logged periods, **predicted periods**, fertile window and ovulation day across 13 months. Tap **Edit period** to tick days on and off. Enable **Show cycle days** to see a smaller number below each date. It starts at 1 for each logged or projected cycle and stays blank when no cycle is available. The switch is saved for your account in this browser.
+Logged periods, **predicted periods**, fertile window and ovulation day across 13 months. In the calendar and weekly view, a dashed teal circle marks **Predicted ovulation**. A solid circle marks a day identified from a basal temperature shift. Tap **Edit period** to tick days on and off. Enable **Show cycle days** to see a smaller number below each date. It starts at 1 for each logged or projected cycle and stays blank when no cycle is available. The switch is saved for your account in this browser.
 
 ### 📝 One-tap logging
 Flow plus **10 categories** of chips: symptoms, mood, sex & libido, discharge, digestion, activity, pill, ovulation and pregnancy tests. Also basal temperature, weight, water, sleep and notes, all searchable.

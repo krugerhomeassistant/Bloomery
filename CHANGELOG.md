@@ -5,9 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-19
+
 ### Added
 - Hungarian translations for the web app, server messages and Home Assistant integration.
 - A separate language selector for partner links, including localized status, tips and shared symptoms.
+
+### Changed
+- Label predicted ovulation in the account calendar and weekly view. Distinguish estimates (dashed circle) from days identified by a temperature shift (solid circle).
 
 ## [2.5.0] - 2026-12-19
 
@@ -180,7 +185,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Added
 - First release: cycle tracking, predictions, insights, AI assistant, Docker image.
 
-[Unreleased]: https://github.com/gaborszello/Bloomery/compare/v2.5.0...HEAD
+[Unreleased]: https://github.com/gaborszello/Bloomery/compare/v2.6.0...HEAD
+[2.6.0]: https://github.com/gaborszello/Bloomery/compare/v2.5.0...v2.6.0
 [2.5.0]: https://github.com/gaborszello/Bloomery/releases/tag/v2.5.0
 [2.4.0]: https://github.com/krugerhomeassistant/Bloomery/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/krugerhomeassistant/Bloomery/compare/v2.2.1...v2.3.0
