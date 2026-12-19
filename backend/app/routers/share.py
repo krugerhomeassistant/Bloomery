@@ -14,7 +14,7 @@ from sqlmodel import Session, select
 from .. import VERSION
 from ..catalog import LABELS
 from ..deps import SessionDep, TodayDep, UserDep, build_engine
-from ..i18n import N_, _, use_user
+from ..i18n import LANG, N_, Lang, _, language, use_user
 from ..models import DayLog, Setting, User
 
 router = APIRouter(tags=["share"])
@@ -163,8 +163,18 @@ def delete_token(kind: str, user: UserDep, db: SessionDep):
 
 # ---------------------------------------------------------------- partner view
 @router.get("/api/share/{token}")
-def partner_view(token: str, db: SessionDep, today: TodayDep):
-    user = _owner(db, "share", token)
+def partner_view(token: str, db: SessionDep, today: TodayDep, lang: Lang | None = None):
+    # Localize expired links too. Without an override, keep the owner's language for older clients.
+    with language(lang or "en"):
+        user = _owner(db, "share", token)
+        if lang and lang != LANG.get():
+            # The owner's word replacements only apply in their own language.
+            with language(lang):
+                return _partner_data(user, db, today, token)
+        return _partner_data(user, db, today, token)
+
+
+def _partner_data(user: User, db: Session, today: date, token: str):
     eng = build_engine(db, user, today)
     ov = eng.overview()
     days = [{"date": (i := eng.day_info(today + timedelta(days=n)))["date"], "kind": i["kind"]} for n in range(35)]

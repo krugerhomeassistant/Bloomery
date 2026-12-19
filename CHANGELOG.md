@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- Hungarian translations for the web app, server messages and Home Assistant integration.
+- A separate language selector for partner links, including localized status, tips and shared symptoms.
+
 ## [2.5.0] - 2026-12-19
 
 ### Added

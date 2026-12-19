@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { addDays, getDay, parseISO } from 'date-fns'
-import { format, t } from '../i18n'
+import { format, t, weekdayLabel } from '../i18n'
+import { useApp } from '../state'
+import LanguageSelect from '../components/LanguageSelect'
 import { Heart } from 'lucide-react'
 import { api, type Overview, type Pregnancy, type Status } from '../api'
 import { CycleRing } from '../components/CycleRing'
@@ -18,6 +20,7 @@ const KIND: Record<string, string> = {
 
 /** Read-only partner view, opened from a share link. No login. */
 export default function SharePage({ token }: { token: string }) {
+  const { lang } = useApp()
   const [v, setV] = useState<View | null>(null)
   const [err, setErr] = useState('')
   useEffect(() => {
@@ -29,7 +32,7 @@ export default function SharePage({ token }: { token: string }) {
         return
       }
       try {
-        const view = await api<View>(`/api/share/${token}`)
+        const view = await api<View>(`/api/share/${token}?lang=${lang}`)
         if (id === request) { setV(view); setErr('') }
       } catch (e) {
         if (id === request) { setV(null); setErr((e as Error).message) }
@@ -43,18 +46,19 @@ export default function SharePage({ token }: { token: string }) {
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', refresh)
     }
-  }, [token])
+  }, [token, lang])
 
-  if (err) return <div className="flex min-h-full flex-col items-center justify-center gap-4 p-8 text-center"><Logo size={56} /><p className="text-muted">{err}</p></div>
+  if (err) return <div className="flex min-h-full flex-col items-center justify-center gap-4 p-8 text-center"><Logo size={56} /><p className="text-muted">{err}</p><LanguageSelect /></div>
   if (!v) return <div className="pt-40"><Spinner /></div>
 
   const start = parseISO(v.days[0].date)
   const offset = (getDay(start) + 6) % 7
   return (
     <div className="mx-auto max-w-md px-4 pt-6 pb-10">
-      <header className="mb-4 flex items-center gap-3 px-1">
+      <header className="mb-4 flex flex-wrap items-center gap-3 px-1">
         <Logo size={36} />
-        <div><div className="text-sm font-semibold text-muted">{t('Shared with you')}</div><h1 className="text-2xl font-black">{v.name}{t('\'s cycle')}</h1></div>
+        <div className="min-w-32 flex-1 break-words"><div className="text-sm font-semibold text-muted">{t('Shared with you')}</div><h1 className="text-2xl font-black">{v.name}{t('\'s cycle')}</h1></div>
+        <LanguageSelect />
       </header>
 
       <CycleRing ov={{ ...v, luteal_length: 14, predicted_period_length: 5, uncertainty_days: 2, upcoming: [], mode: v.pregnancy ? 'pregnancy' : 'cycle', pregnancy: v.pregnancy ?? null, hormonal: !!v.hormonal } as Overview} />
@@ -78,12 +82,12 @@ export default function SharePage({ token }: { token: string }) {
       )}
 
       <div className="card mt-4 p-4">
-        <div className="mb-3 flex justify-between text-sm">
+        <div className="mb-3 flex flex-wrap justify-between gap-x-2 text-sm">
           <span className="font-extrabold">{t('Next 5 weeks')}</span>
           {v.next_period && <span className="text-muted">{t('Next period ~')}{format(parseISO(v.next_period), 'MMM d')}</span>}
         </div>
         <div className="grid grid-cols-7 gap-y-1.5 text-center text-xs font-bold text-muted">
-          {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => t(d)[0]).map((d, i) => <div key={i}>{d}</div>)}
+          {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(weekdayLabel).map((d, i) => <div key={i}>{d}</div>)}
           {Array.from({ length: offset }, (_, i) => <div key={`e${i}`} />)}
           {v.days.map((d, i) => (
             <div key={d.date} className="flex justify-center">

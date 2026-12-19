@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { addDays, addMonths, eachDayOfInterval, endOfMonth, getDay, isAfter, isToday, parseISO, startOfMonth } from 'date-fns'
-import { format, t , N_ } from '../i18n'
+import { format, N_, t, weekdayLabel } from '../i18n'
 import { Check, Plus } from 'lucide-react'
 import { api, iso, type DayInfo } from '../api'
 import { useApp, useFetch } from '../state'
@@ -75,7 +75,7 @@ export default function Calendar() {
           </label>
         )}
         <div className="grid grid-cols-7 text-center text-xs font-bold text-muted">
-          {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => t(d)[0]).map((d, i) => <div key={i}>{d}</div>)}
+          {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(weekdayLabel).map((d, i) => <div key={i}>{d}</div>)}
         </div>
       </div>
 
