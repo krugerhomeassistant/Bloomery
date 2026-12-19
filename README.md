@@ -37,7 +37,7 @@ Period apps know some of the most personal data about you, and most of them live
 A big, colour-coded **cycle ring** that tells you what matters right now: *Period · Day 2*, *Ovulation in 3 days*, *Period in 12 days* or *Late by 2 days*, with your chance of pregnancy and a week strip on top.
 
 ### 📅 Calendar
-Logged periods, **predicted periods**, fertile window and ovulation day across 13 months. Tap **Edit period** to tick days on and off. Enable **Show cycle days** to see a smaller number below each date. It starts at 1 for each logged or projected cycle and stays blank when no cycle is available. The switch is saved for your account in this browser.
+Logged periods, **predicted periods**, fertile window and ovulation day across 13 months. In the calendar and weekly view, a dashed teal circle marks **Predicted ovulation**. A solid circle marks a day identified from a basal temperature shift. Tap **Edit period** to tick days on and off. Enable **Show cycle days** to see a smaller number below each date. It starts at 1 for each logged or projected cycle and stays blank when no cycle is available. The switch is saved for your account in this browser.
 
 ### 📝 One-tap logging
 Flow plus **10 categories** of chips: symptoms, mood, sex & libido, discharge, digestion, activity, pill, ovulation and pregnancy tests. Also basal temperature, weight, water, sleep and notes, all searchable.
@@ -91,7 +91,11 @@ A daily personalised insight, a **written recap of every cycle** (tap any cycle 
 <td valign="top">
 
 ### 🌍 Languages
-English and **Afrikaans** (Profile → Language): the app, daily insights, notifications, calendar feeds, the partner page and Home Assistant entities all follow your language. Adding another is one file per layer. **My words** lets anyone swap any word for their own ("period" → "time of the month") everywhere, including notifications and AI replies.
+Choose **English**, **Afrikaans** or **Magyar** (Hungarian) in Profile → Language for the app, daily insights, notifications and calendar feeds. The Home Assistant integration also includes Hungarian translations.
+
+The partner page starts in the browser’s language (English if unsupported). Its language selector changes the page, tips and shared symptom labels together. The choice is saved in that browser separately from the account language and applies to other partner links opened there.
+
+**My words** lets anyone swap any word for their own ("period" → "time of the month") everywhere, including notifications and AI replies.
 
 ### 🏠 Built for self-hosting
 Multi-arch Docker image · ~60 MB RAM · installable **PWA** · dark mode · multi-user · argon2 passwords · **import your history from Flo, Clue, Apple Health or CSV** · **nightly backups to your server and Google Drive (optionally encrypted)** · JSON export · one-tap account deletion.
@@ -314,7 +318,7 @@ Linting, Home Assistant tests and the release process are in [CONTRIBUTING.md](C
 - [x] Partner sharing (read-only link)
 - [x] Home Assistant integration (HACS) + calendar feed
 - [x] Streaming AI replies
-- [x] Translations: English and Afrikaans (add yours, see [CONTRIBUTING.md](CONTRIBUTING.md#translations))
+- [x] Translations: English, Afrikaans and Hungarian (add yours, see [CONTRIBUTING.md](CONTRIBUTING.md#translations))
 
 Ideas and bug reports are welcome. [Open an issue](https://github.com/krugerhomeassistant/Bloomery/issues).
 

@@ -44,6 +44,21 @@ def test_partner_symptoms_are_filtered_and_bound_to_one_link(monkeypatch):
         result = partner.get(f"{url}?today={yesterday}")
         assert result.headers["cache-control"] == "no-store"
         assert result.json()["symptoms"] == {"date": str(day), "labels": ["Cramps", "Nausea"]}
+        translated = partner.get(url, params={"lang": "hu", "today": yesterday}).json()
+        assert translated["symptoms"] == {"date": str(day), "labels": ["Görcsök", "Hányinger"]}
+        assert translated["status"]["label"] != result.json()["status"]["label"]
+        assert partner.get(url, params={"lang": "xx"}).status_code == 422
+        assert owner.get("/api/auth/me").json()["lang"] == "en"
+        assert partner.get(url).json()["symptoms"] == result.json()["symptoms"]
+        assert owner.put("/api/language", json={"lang": "hu"}).json()["lang"] == "hu"
+        assert partner.get(url).json()["symptoms"] == translated["symptoms"]
+        assert partner.get(url, params={"lang": "en"}).json()["symptoms"] == result.json()["symptoms"]
+        assert owner.get("/api/auth/me").json()["lang"] == "hu"
+        assert owner.put("/api/words", json={"words": [["görcsök", "hasgörcsök"], ["cramps", "custom"]]}).is_success
+        assert partner.get(url, params={"lang": "hu"}).json()["symptoms"]["labels"] == ["Hasgörcsök", "Hányinger"]
+        assert partner.get(url, params={"lang": "en"}).json()["symptoms"] == result.json()["symptoms"]
+        assert owner.put("/api/words", json={"words": []}).is_success
+        assert owner.put("/api/language", json={"lang": "en"}).is_success
         for hidden in ("Acne", "Headache", "private text", "unprotected", "sad", "symptom_items"):
             assert hidden not in result.text
         ha = owner.post("/api/tokens/ha").json()["token"]
@@ -59,6 +74,8 @@ def test_partner_symptoms_are_filtered_and_bound_to_one_link(monkeypatch):
         new = owner.post("/api/tokens/share").json()["token"]
         assert owner.put(endpoint, json=body).status_code == 409
         assert partner.get(url).status_code == 404
+        expired = partner.get(url, params={"lang": "hu"})
+        assert expired.status_code == 404 and expired.json()["detail"] == "Ez a link már nem aktív"
         assert "symptoms" not in partner.get(f"/api/share/{new}").json()
         assert owner.put(endpoint, json={**body, "token": new}).is_success
         owner.delete("/api/tokens/share")
