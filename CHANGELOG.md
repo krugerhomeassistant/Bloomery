@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-19
+
 ### Added
 - Optional cycle day numbers below calendar dates ([#18](https://github.com/krugerhomeassistant/Bloomery/issues/18)).
 - Opt-in sharing of selected symptoms for the current day on the partner link ([#19](https://github.com/krugerhomeassistant/Bloomery/issues/19)).
@@ -174,7 +176,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Added
 - First release: cycle tracking, predictions, insights, AI assistant, Docker image.
 
-[Unreleased]: https://github.com/krugerhomeassistant/Bloomery/compare/v2.4.0...HEAD
+[Unreleased]: https://github.com/gaborszello/Bloomery/compare/v2.5.0...HEAD
+[2.5.0]: https://github.com/gaborszello/Bloomery/releases/tag/v2.5.0
 [2.4.0]: https://github.com/krugerhomeassistant/Bloomery/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/krugerhomeassistant/Bloomery/compare/v2.2.1...v2.3.0
 [2.2.1]: https://github.com/krugerhomeassistant/Bloomery/compare/v2.2.0...v2.2.1
