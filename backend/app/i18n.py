@@ -13,12 +13,13 @@ import re
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import lru_cache
-from typing import Any
+from typing import Any, Literal
 
-from .locales import af
+from .locales import af, hu
 
-LANGS = {"en": "English", "af": "Afrikaans"}
-CATALOGS: dict[str, dict[str, str]] = {"af": af.STRINGS}
+Lang = Literal["en", "af", "hu"]
+LANGS = {"en": "English", "af": "Afrikaans", "hu": "Hungarian"}
+CATALOGS: dict[str, dict[str, str]] = {"af": af.STRINGS, "hu": hu.STRINGS}
 LANG: ContextVar[str] = ContextVar("lang", default="en")
 WORDS: ContextVar[tuple[tuple[str, str], ...]] = ContextVar("words", default=())  # the user's own word swaps
 
@@ -55,13 +56,21 @@ def _(text: str, /, **values: Any) -> str:
 MONTHS = {
     "en": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
     "af": ["Jan", "Feb", "Mrt", "Apr", "Mei", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Des"],
+    "hu": ["jan.", "febr.", "márc.", "ápr.", "máj.", "jún.", "júl.", "aug.", "szept.", "okt.", "nov.", "dec."],
 }
-WEEKDAYS = {"en": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], "af": ["Ma", "Di", "Wo", "Do", "Vr", "Sa", "So"]}
+WEEKDAYS = {
+    "en": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    "af": ["Ma", "Di", "Wo", "Do", "Vr", "Sa", "So"],
+    "hu": ["H", "K", "Sze", "Cs", "P", "Szo", "V"],
+}
 
 
 def fmt_date(d: Any, year: bool = False, weekday: bool = False) -> str:
     """'29 Jan', 'Thu 29 Jan', '7 Apr 2027' in the active language."""
     lang = LANG.get() if LANG.get() in MONTHS else "en"
+    if lang == "hu":
+        s = (f"{d.year}. " if year else "") + f"{MONTHS[lang][d.month - 1]} {d.day}."
+        return f"{s}, {WEEKDAYS[lang][d.weekday()]}" if weekday else s
     s = f"{d.day} {MONTHS[lang][d.month - 1]}" + (f" {d.year}" if year else "")
     return f"{WEEKDAYS[lang][d.weekday()]} {s}" if weekday else s
 
@@ -104,7 +113,7 @@ def language(lang: str, words: tuple[tuple[str, str], ...] = ()):
         WORDS.reset(t2)
 
 
-if __name__ == "__main__":  # report strings in the code without an Afrikaans entry
+if __name__ == "__main__":  # report strings in the code missing from each catalog
     import ast
     import pathlib
 
@@ -119,7 +128,8 @@ if __name__ == "__main__":  # report strings in the code without an Afrikaans en
 
     used |= {c["title"] for c in CATALOG} | {label for c in CATALOG for _i, label, _e in c["items"]}
     used |= {label for _i, label, _e in FLOW}
-    missing = sorted(used - af.STRINGS.keys())
-    print(f"{len(used)} strings, {len(missing)} missing in af")
-    for m in missing:
-        print(" ", repr(m))
+    for code, strings in CATALOGS.items():
+        missing = sorted(used - strings.keys())
+        print(f"{len(used)} strings, {len(missing)} missing in {code}")
+        for m in missing:
+            print(" ", repr(m))

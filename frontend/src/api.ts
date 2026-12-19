@@ -1,4 +1,5 @@
 import { format } from 'date-fns'
+import type { Lang } from './i18n'
 
 export const iso = (d: Date) => format(d, 'yyyy-MM-dd')
 export const todayIso = () => iso(new Date())
@@ -48,7 +49,7 @@ export type User = {
   passkeys: number
   mode: LifeStage
   lmp: string | null
-  lang: 'en' | 'af'
+  lang: Lang
   words: [string, string][]
 }
 export type LifeStage = 'cycle' | 'pregnancy' | 'perimenopause'
@@ -67,7 +68,7 @@ export type Overview = {
 }
 export type DayInfo = {
   date: string; cycle_day: number | null; phase: string | null; chance: string | null
-  kind: 'period' | 'predicted_period' | 'fertile' | 'ovulation' | null; predicted?: boolean; flow?: string | null; has_log?: boolean
+  kind: 'period' | 'predicted_period' | 'fertile' | 'ovulation' | null; predicted?: boolean; ovulation_confirmed?: boolean; flow?: string | null; has_log?: boolean
 }
 export type DayLog = {
   day: string; flow: string | null; tags: Record<string, string[]>; temperature?: number | null; weight?: number | null

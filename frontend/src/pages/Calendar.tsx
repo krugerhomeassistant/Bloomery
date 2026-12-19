@@ -1,17 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { addDays, addMonths, eachDayOfInterval, endOfMonth, getDay, isAfter, isToday, parseISO, startOfMonth } from 'date-fns'
-import { format, t , N_ } from '../i18n'
+import { format, N_, t, weekdayLabel } from '../i18n'
+import { ovulationLabel, ovulationStyle } from '../ovulation'
 import { Check, Plus } from 'lucide-react'
 import { api, iso, type DayInfo } from '../api'
 import { useApp, useFetch } from '../state'
 
 const PHASE_NAME: Record<string, string> = {
-  menstrual: N_('Period'), follicular: N_('Follicular phase'), fertile: N_('Fertile window'), ovulation: N_('Ovulation day'), luteal: N_('Luteal phase'),
+  menstrual: N_('Period'), follicular: N_('Follicular phase'), fertile: N_('Fertile window'), luteal: N_('Luteal phase'),
 }
 
+const CHANCE: Record<string, string> = { low: N_('low'), medium: N_('medium'), high: N_('high') }
+
 export default function Calendar() {
-  const { openLog, bump } = useApp()
+  const { openLog, bump, user } = useApp()
+  const preference = `calendar-cycle-days:${user?.id}`
+  const [showDays, setShowDays] = useState(() => {
+    try { return localStorage.getItem(preference) === '1' } catch { return false }
+  })
   const [params, setParams] = useSearchParams()
   const edit = params.get('edit') === '1'
   const now = new Date()
@@ -50,6 +57,8 @@ export default function Calendar() {
     setDraft(n)
   }
   const sel = byDate[selected]
+  const hasPrediction = data?.some(d => d.kind === 'ovulation' && !d.ovulation_confirmed)
+  const hasThermalShift = data?.some(d => d.kind === 'ovulation' && d.ovulation_confirmed)
 
   return (
     <div className="flex h-full flex-col">
@@ -60,8 +69,18 @@ export default function Calendar() {
             <button className="btn-ghost px-4 py-2 text-sm" onClick={() => setParams({ edit: '1' })}>{t('Edit period')}</button>
           )}
         </div>
+        {!edit && (
+          <label className="mb-2 flex cursor-pointer items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" className="h-4 w-4 accent-pink-600" checked={showDays}
+              onChange={e => {
+                setShowDays(e.target.checked)
+                try { localStorage.setItem(preference, e.target.checked ? '1' : '0') } catch {}
+              }} />
+            {t('Show cycle days')}
+          </label>
+        )}
         <div className="grid grid-cols-7 text-center text-xs font-bold text-muted">
-          {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => t(d)[0]).map((d, i) => <div key={i}>{d}</div>)}
+          {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(weekdayLabel).map((d, i) => <div key={i}>{d}</div>)}
         </div>
       </div>
 
@@ -71,7 +90,7 @@ export default function Calendar() {
           const offset = (getDay(days[0]) + 6) % 7
           const isCur = format(m, 'yyyy-MM') === format(now, 'yyyy-MM')
           return (
-            <div key={m.toISOString()} ref={isCur ? curRef : undefined} className="scroll-mt-24 pt-5">
+            <div key={m.toISOString()} ref={isCur ? curRef : undefined} className="scroll-mt-[7.25rem] pt-5">
               <div className="mb-2 px-1 text-lg font-extrabold">{format(m, 'MMMM yyyy')}</div>
               <div className="grid grid-cols-7 gap-y-1.5">
                 {Array.from({ length: offset }, (_, i) => <div key={`e${i}`} />)}
@@ -90,17 +109,23 @@ export default function Calendar() {
                     )
                   }
                   return (
-                    <button key={v} onClick={() => setSelected(v)} className="flex h-11 flex-col items-center justify-center">
-                      <span className={`relative grid h-10 w-10 place-items-center rounded-full text-[15px] font-bold transition
+                    <button key={v} onClick={() => setSelected(v)}
+                      title={k === 'ovulation' ? ovulationLabel(info.ovulation_confirmed) : undefined} className="flex h-12 flex-col items-center justify-center">
+                      <span className={`relative grid ${showDays ? 'h-8 w-8' : 'h-10 w-10'} place-items-center rounded-full text-[15px] font-bold transition
                         ${k === 'period' ? 'bg-pink-500 text-white' : ''}
                         ${k === 'predicted_period' ? 'border-2 border-dashed border-pink-400 text-pink-500' : ''}
                         ${k === 'fertile' ? 'text-teal-500' : ''}
-                        ${k === 'ovulation' ? 'border-2 border-dashed border-teal-400 bg-teal-50 text-teal-600' : ''}
+                        ${k === 'ovulation' ? ovulationStyle(info.ovulation_confirmed) : ''}
                         ${selected === v ? 'ring-2 ring-ink ring-offset-2 ring-offset-canvas' : ''}
                         ${today ? 'underline decoration-2 underline-offset-4' : ''}`}>
                         {format(d, 'd')}
                         {info?.has_log && <span className="absolute -bottom-0.5 h-1.5 w-1.5 rounded-full bg-[#7C5CE0]" />}
                       </span>
+                      {showDays && (
+                        <span className="mt-1 h-3 text-[11px] font-bold leading-3 tabular-nums text-ink/70">
+                          {info?.cycle_day != null && <><span className="sr-only">{t('Cycle day')} </span>{info.cycle_day}</>}
+                        </span>
+                      )}
                     </button>
                   )
                 })}
@@ -127,8 +152,8 @@ export default function Calendar() {
                     {sel.cycle_day ? t('Cycle day {n}', { n: sel.cycle_day }) : t('No cycle data')}
                   </div>
                   <div className="text-sm">
-                    {sel.phase && <span className={sel.phase === 'fertile' || sel.phase === 'ovulation' ? 'text-teal-500 font-bold' : sel.phase === 'menstrual' ? 'text-pink-500 font-bold' : 'text-muted'}>{t(PHASE_NAME[sel.phase])}{sel.predicted && sel.phase === 'menstrual' && sel.kind !== 'period' ? t(' (predicted)') : ''}</span>}
-                    {sel.chance && <span className="text-muted"> · {sel.chance} {t('chance of pregnancy')}</span>}
+                    {sel.phase && <span className={sel.phase === 'fertile' || sel.phase === 'ovulation' ? 'text-teal-500 font-bold' : sel.phase === 'menstrual' ? 'text-pink-500 font-bold' : 'text-muted'}>{sel.phase === 'ovulation' ? ovulationLabel(sel.ovulation_confirmed) : t(PHASE_NAME[sel.phase])}{sel.predicted && sel.phase === 'menstrual' && sel.kind !== 'period' ? t(' (predicted)') : ''}</span>}
+                    {sel.chance && <span className="text-muted"> · {t(CHANCE[sel.chance] ?? sel.chance)} {t('chance of pregnancy')}</span>}
                   </div>
                 </div>
                 <button onClick={() => openLog(selected)} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-pink-500 text-white shadow-lg shadow-pink-500/30" aria-label={t('Log')}>
@@ -138,8 +163,9 @@ export default function Calendar() {
               <div className="mt-3 flex flex-wrap gap-3 text-[11px] font-semibold text-muted">
                 <Legend cls="bg-pink-500" label={t('Period')} />
                 <Legend cls="border-2 border-dashed border-pink-400" label={t('Predicted')} />
-                <Legend cls="bg-teal-400" label={t('Fertile')} />
-                <Legend cls="border-2 border-dashed border-teal-400 bg-teal-50" label={t('Ovulation')} />
+                {data?.some(d => d.kind === 'fertile') && <Legend cls="bg-teal-400" label={t('Fertile')} />}
+                {hasPrediction && <Legend cls={ovulationStyle()} label={ovulationLabel()} />}
+                {hasThermalShift && <Legend cls={ovulationStyle(true)} label={ovulationLabel(true)} />}
               </div>
             </div>
           )
@@ -150,5 +176,5 @@ export default function Calendar() {
 }
 
 const Legend = ({ cls, label }: { cls: string; label: string }) => (
-  <span className="flex items-center gap-1.5"><span className={`h-3 w-3 rounded-full ${cls}`} />{label}</span>
+  <span className="flex items-center gap-1.5"><span className={`h-3 w-3 shrink-0 rounded-full ${cls}`} />{label}</span>
 )
