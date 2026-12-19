@@ -11,7 +11,11 @@ const PHASE_NAME: Record<string, string> = {
 }
 
 export default function Calendar() {
-  const { openLog, bump } = useApp()
+  const { openLog, bump, user } = useApp()
+  const preference = `calendar-cycle-days:${user?.id}`
+  const [showDays, setShowDays] = useState(() => {
+    try { return localStorage.getItem(preference) === '1' } catch { return false }
+  })
   const [params, setParams] = useSearchParams()
   const edit = params.get('edit') === '1'
   const now = new Date()
@@ -60,6 +64,16 @@ export default function Calendar() {
             <button className="btn-ghost px-4 py-2 text-sm" onClick={() => setParams({ edit: '1' })}>{t('Edit period')}</button>
           )}
         </div>
+        {!edit && (
+          <label className="mb-2 flex cursor-pointer items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" className="h-4 w-4 accent-pink-600" checked={showDays}
+              onChange={e => {
+                setShowDays(e.target.checked)
+                try { localStorage.setItem(preference, e.target.checked ? '1' : '0') } catch {}
+              }} />
+            {t('Show cycle days')}
+          </label>
+        )}
         <div className="grid grid-cols-7 text-center text-xs font-bold text-muted">
           {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => t(d)[0]).map((d, i) => <div key={i}>{d}</div>)}
         </div>
@@ -71,7 +85,7 @@ export default function Calendar() {
           const offset = (getDay(days[0]) + 6) % 7
           const isCur = format(m, 'yyyy-MM') === format(now, 'yyyy-MM')
           return (
-            <div key={m.toISOString()} ref={isCur ? curRef : undefined} className="scroll-mt-24 pt-5">
+            <div key={m.toISOString()} ref={isCur ? curRef : undefined} className="scroll-mt-[7.25rem] pt-5">
               <div className="mb-2 px-1 text-lg font-extrabold">{format(m, 'MMMM yyyy')}</div>
               <div className="grid grid-cols-7 gap-y-1.5">
                 {Array.from({ length: offset }, (_, i) => <div key={`e${i}`} />)}
@@ -90,8 +104,8 @@ export default function Calendar() {
                     )
                   }
                   return (
-                    <button key={v} onClick={() => setSelected(v)} className="flex h-11 flex-col items-center justify-center">
-                      <span className={`relative grid h-10 w-10 place-items-center rounded-full text-[15px] font-bold transition
+                    <button key={v} onClick={() => setSelected(v)} className="flex h-12 flex-col items-center justify-center">
+                      <span className={`relative grid ${showDays ? 'h-8 w-8' : 'h-10 w-10'} place-items-center rounded-full text-[15px] font-bold transition
                         ${k === 'period' ? 'bg-pink-500 text-white' : ''}
                         ${k === 'predicted_period' ? 'border-2 border-dashed border-pink-400 text-pink-500' : ''}
                         ${k === 'fertile' ? 'text-teal-500' : ''}
@@ -101,6 +115,11 @@ export default function Calendar() {
                         {format(d, 'd')}
                         {info?.has_log && <span className="absolute -bottom-0.5 h-1.5 w-1.5 rounded-full bg-[#7C5CE0]" />}
                       </span>
+                      {showDays && (
+                        <span className="mt-1 h-3 text-[11px] font-bold leading-3 tabular-nums text-ink/70">
+                          {info?.cycle_day != null && <><span className="sr-only">{t('Cycle day')} </span>{info.cycle_day}</>}
+                        </span>
+                      )}
                     </button>
                   )
                 })}

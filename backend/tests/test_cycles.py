@@ -147,3 +147,13 @@ def test_doctor_report():
     assert {s["label"] for s in r["symptoms"]} == {"Cramps"}  # sex logs never in the report
     assert r["cycles"][0]["heavy_days"] == 1 and r["pill"] == {"taken": 0, "missed": 1}
     assert build(eng, logs, user, today, 6, include_notes=True)["notes"][0]["text"] == "ouch"
+
+
+def test_calendar_cycle_numbers_cross_months_and_restart_at_periods():
+    start, second = date(2026, 1, 25), date(2026, 2, 22)
+    engine = Engine(Profile(), second + D(days=6), bleed(start, second))
+    assert engine.day_info(start - D(days=1))["cycle_day"] is None
+    assert engine.day_info(date(2026, 2, 1))["cycle_day"] == 8
+    for first in (start, second, engine.next_period):
+        assert engine.day_info(first)["cycle_day"] == 1
+        assert engine.day_info(first + D(days=1))["cycle_day"] == 2

@@ -4,6 +4,7 @@ import { api, iso, type LifeStage, type Overview, type User } from '../api'
 import { LOCK_CHOICES, lockAfterMin, setLockAfter, useApp, useFetch } from '../state'
 import { SectionTitle, Sheet, Stepper } from '../components/ui'
 import { extractAppleHealth } from '../appleHealth'
+import PartnerSymptoms, { type PartnerLink } from '../components/PartnerSymptoms'
 import AiSettings from '../components/AiSettings'
 import NotifySettings from '../components/NotifySettings'
 import BackupSettings from '../components/BackupSettings'
@@ -22,7 +23,7 @@ const STAGE_HELP: Record<LifeStage, string> = {
 export default function Profile() {
   const { user, setUser, bump, theme, setTheme, lang, changeLang } = useApp()
   const ov = useFetch<Overview>('/api/cycle/overview').data
-  const share = useFetch<{ token: string | null }>('/api/tokens/share')
+  const share = useFetch<PartnerLink>('/api/tokens/share')
   const ha = useFetch<{ token: string | null }>('/api/tokens/ha')
   const [copied, setCopied] = useState(false)
   const health = useFetch<{ version: string }>('/api/health').data
@@ -198,7 +199,7 @@ export default function Profile() {
       <SectionTitle>{t('Partner sharing')}</SectionTitle>
       <Group>
         <div className="space-y-3 px-4 py-4 text-sm">
-          <p className="text-muted">{t('A private, read-only link showing where you are in your cycle, your predicted period and fertile days, plus tips for your partner. Symptoms, moods, sex and notes are never shared.')}</p>
+          <p className="text-muted">{t('A read-only link with cycle predictions and tips for your partner. Symptoms are off by default. Moods, sex and notes stay private.')}</p>
           {shareUrl ? (
             <>
               <div className="select-all break-all rounded-2xl bg-pink-50 p-3 font-mono text-xs">{shareUrl}</div>
@@ -209,6 +210,11 @@ export default function Profile() {
                 <button className="btn-ghost px-4 py-2 text-sm" onClick={() => shareAct('POST')}>{t('New link')}</button>
                 <button className="btn-ghost px-4 py-2 text-sm" onClick={() => shareAct('DELETE')}>{t('Stop sharing')}</button>
               </div>
+              {share.data?.token && (
+                <PartnerSymptoms key={share.data.token} token={share.data.token} saved={share.data.symptom_items ?? []}
+                  onSave={items => share.setData(prev => prev?.token === share.data?.token && prev
+                    ? { ...prev, symptom_items: items } : prev)} />
+              )}
             </>
           ) : (
             <button className="btn-ghost px-4 py-2 text-sm" onClick={() => shareAct('POST')}>{t('Create share link')}</button>

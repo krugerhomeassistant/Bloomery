@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- Optional cycle day numbers below calendar dates ([#18](https://github.com/krugerhomeassistant/Bloomery/issues/18)).
+- Opt-in sharing of selected symptoms for the current day on the partner link ([#19](https://github.com/krugerhomeassistant/Bloomery/issues/19)).
+- A dashed green marker for predicted ovulation in the partner calendar legend ([#20](https://github.com/krugerhomeassistant/Bloomery/issues/20)).
+
 ## [2.4.0] - 2026-10-30
 
 ### Added
