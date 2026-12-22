@@ -13,6 +13,14 @@ CATALOG: list[dict] = [
             ("tender_breasts", "Tender breasts", "🍈"),
             ("swollen_breasts", "Swollen breasts", "🎈"),
             ("headache", "Headache", "🤕"),
+            ("pain_free", "Pain-free", "😌"),
+            ("ovulation_pain", "Ovulation pain", "🔸"),
+            ("migraine", "Migraine without aura", "🤕"),
+            ("migraine_aura", "Migraine with aura", "✨"),
+            ("leg_pain", "Leg pain", "🦵"),
+            ("vulvar_pain", "Vulvar pain", "🔹"),
+            ("lower_back_pain", "Lower back pain", "🔻"),
+            ("pms", "PMS", "🗓️"),
             ("acne", "Acne", "🔴"),
             ("backache", "Backache", "🦴"),
             ("fatigue", "Fatigue", "🥱"),
@@ -48,7 +56,32 @@ CATALOG: list[dict] = [
             ("low_energy", "Low energy", "🪫"),
             ("apathetic", "Apathetic", "😐"),
             ("confused", "Confused", "😵‍💫"),
+            ("loss_of_control", "Feeling out of control", "😵‍💫"),
+            ("sensitive", "Sensitive", "🥹"),
+            ("angry", "Angry", "😠"),
+            ("confident", "Confident", "😎"),
+            ("excited", "Excited", "🤩"),
+            ("restless", "Restless", "😬"),
+            ("insecure", "Insecure", "🫣"),
+            ("grateful", "Grateful", "🙏"),
+            ("even_tempered", "Even-tempered", "🙂"),
             ("self_critical", "Very self-critical", "🪞"),
+        ],
+    },
+    {
+        "id": "mind",
+        "title": "Focus and motivation",
+        "color": "#D97706",
+        "items": [
+            ("forgetful", "Forgetful", "💭"),
+            ("focused", "Focused", "🎯"),
+            ("unfocused", "Unfocused", "🌫️"),
+            ("motivated", "Motivated", "🚀"),
+            ("unmotivated", "Unmotivated", "🛋️"),
+            ("creative", "Creative", "🎨"),
+            ("uncreative", "Not feeling creative", "🖍️"),
+            ("productive", "Productive", "✅"),
+            ("unproductive", "Unproductive", "⏸️"),
         ],
     },
     {
@@ -99,6 +132,18 @@ CATALOG: list[dict] = [
         ],
     },
     {
+        "id": "period_products",
+        "title": "Period products",
+        "color": "#E84368",
+        "items": [
+            ("tampon", "Tampon", "🩸"),
+            ("pad", "Menstrual pad", "🩸"),
+            ("liner", "Panty liner", "💧"),
+            ("cup", "Menstrual cup", "🫗"),
+            ("period_underwear", "Period underwear", "🩲"),
+        ],
+    },
+    {
         "id": "activity",
         "title": "Physical activity",
         "color": "#3BA7F5",
@@ -106,6 +151,8 @@ CATALOG: list[dict] = [
             ("none", "Didn't exercise", "🛋️"),
             ("yoga", "Yoga", "🧘"),
             ("gym", "Gym", "🏋️"),
+            ("pilates", "Pilates", "🧘"),
+            ("strength_training", "Strength training", "🏋️"),
             ("aerobics", "Aerobics & dancing", "💃"),
             ("running", "Running", "🏃"),
             ("cycling", "Cycling", "🚴"),
@@ -162,6 +209,51 @@ CATALOG: list[dict] = [
     },
 ]
 
+# Each pair excludes only the other item, leaving independent observations intact.
+CONFLICTS = {
+    "activity": [
+        ("none", item)
+        for category in CATALOG
+        if category["id"] == "activity"
+        for item, _, _emoji in category["items"]
+        if item != "none"
+    ],
+    "mind": [
+        ("focused", "unfocused"),
+        ("motivated", "unmotivated"),
+        ("creative", "uncreative"),
+        ("productive", "unproductive"),
+    ],
+    "symptoms": [
+        ("pain_free", item)
+        for item in (
+            "cramps",
+            "headache",
+            "backache",
+            "abdominal_pain",
+            "joint_pain",
+            "ovulation_pain",
+            "migraine",
+            "migraine_aura",
+            "leg_pain",
+            "vulvar_pain",
+            "lower_back_pain",
+        )
+    ],
+}
+
+
+def has_new_conflict(tags: dict, previous: dict | None = None) -> bool:
+    """Let users edit unrelated fields on old logs without discarding history."""
+    for category, pairs in CONFLICTS.items():
+        current = tags.get(category, [])
+        old = (previous or {}).get(category, [])
+        for a, b in pairs:
+            if a in current and b in current and not (a in old and b in old):
+                return True
+    return False
+
+
 FLOW = [
     ("spotting", "Spotting", "🩸"),
     ("light", "Light", "💧"),
@@ -177,6 +269,7 @@ def catalog_json() -> dict:
             {
                 **{k: v for k, v in c.items() if k != "items"},
                 "title": _(c["title"]),
+                **({"conflicts": CONFLICTS[c["id"]]} if c["id"] in CONFLICTS else {}),
                 "items": [{"id": i, "label": _(l), "emoji": e} for i, l, e in c["items"]],
             }
             for c in CATALOG

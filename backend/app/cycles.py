@@ -556,6 +556,8 @@ def symptom_patterns(engine: Engine, logs: list[tuple[date, dict]], catalog_labe
             if cat in {"custom", "spotting"}:
                 continue
             for v in vals if isinstance(vals, list) else []:
+                if cat == "symptoms" and v == "pain_free":
+                    continue
                 key = f"{cat}:{v}"
                 total[key] += 1
                 if phase:
@@ -602,7 +604,7 @@ def symptom_heatmap(
             if cat in {"custom", "spotting"}:
                 continue
             for v in vals if isinstance(vals, list) else []:
-                if v in ("none", "fine"):
+                if v in ("none", "fine", "pain_free"):
                     continue
                 by_day[f"{cat}:{v}"][cd] += 1
                 total[f"{cat}:{v}"] += 1

@@ -13,6 +13,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - Log intermenstrual bleeding separately with optional intensity and colour, calendar markers and daily report counts.
 
+- Track period products independently from flow, and log Pilates and strength training.
+
+- Record additional feelings, focus and motivation in the daily log.
+
+- Log specific pain symptoms, pain-free days and self-reported PMS.
+
 - Register display languages once for the app and server. Check catalog coverage across languages.
 
 - Add German for the app, tracking catalog, notifications, reports and Home Assistant.

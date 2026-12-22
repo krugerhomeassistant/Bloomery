@@ -52,6 +52,7 @@ export function Chip({ active, onClick, emoji, label, color }: {
   return (
     <button
       onClick={onClick}
+      aria-pressed={active}
       className="flex w-[76px] shrink-0 flex-col items-center gap-1.5 text-center transition active:scale-95"
     >
       <span
@@ -63,7 +64,7 @@ export function Chip({ active, onClick, emoji, label, color }: {
       >
         <span className={active ? 'drop-shadow' : 'grayscale-[30%]'}>{emoji}</span>
       </span>
-      <span className={`text-[11.5px] leading-tight ${active ? 'font-bold' : 'text-muted'}`}>{label}</span>
+      <span className={`max-w-full [overflow-wrap:anywhere] text-[11.5px] leading-tight ${active ? 'font-bold' : 'text-muted'}`}>{label}</span>
     </button>
   )
 }

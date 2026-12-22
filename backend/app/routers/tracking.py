@@ -9,7 +9,7 @@ from sqlmodel import delete, select
 
 from .. import contraception
 from .. import feed as feed_mod
-from ..catalog import LABELS, VALID, catalog_json
+from ..catalog import LABELS, VALID, catalog_json, has_new_conflict
 from ..cycles import symptom_heatmap, symptom_patterns
 from ..deps import SessionDep, TodayDep, UserDep, bc_config, build_engine
 from ..i18n import LANGS, _, language
@@ -189,6 +189,8 @@ def put_log(day: date, body: LogIn, user: UserDep, db: SessionDep, confirm_chang
         or (has_spotting(l) and body.flow in BLEEDING and not has_spotting(body))
     ):
         raise HTTPException(409, _("Confirm the change of bleeding type"))
+    if has_new_conflict(body.tags, l.tags):
+        raise HTTPException(422, _("Conflicting selections. Review the daily log."))
     before = {f"{c}:{v}" for c, vs in (l.tags or {}).items() for v in vs}
     for k, v in body.model_dump().items():
         setattr(l, k, v)
@@ -488,6 +490,8 @@ def import_data(body: ImportBody, user: UserDep, db: SessionDep):
             or (l.flow in BLEEDING and has_spotting(data) and data.flow not in BLEEDING)
         ):
             raise HTTPException(409, _("Change the bleeding type in the daily log first."))
+        if has_new_conflict(data.tags, l.tags):
+            raise HTTPException(422, _("Conflicting selections. Review the daily log."))
         for k, v in data.model_dump().items():
             setattr(l, k, v)
         db.add(l)
@@ -522,6 +526,8 @@ def import_other(body: OtherImport, user: UserDep, db: SessionDep):
             tags = {c: set(v) for c, v in (l.tags or {}).items()}
             for c, vs in (e.get("tags") or {}).items():
                 tags.setdefault(c, set()).update(vs)
+            if has_new_conflict(tags, l.tags):
+                raise HTTPException(409, _("Conflicting selections. Review the daily log."))
             l.tags = {c: sorted(v) for c, v in tags.items()}
             if e.get("temperature") and not l.temperature:
                 l.temperature = e["temperature"]

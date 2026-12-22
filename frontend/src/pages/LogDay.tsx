@@ -126,6 +126,11 @@ export default function LogDay() {
     else {
       if (exclusive.includes(id)) cur.clear()
       else exclusive.forEach((x) => cur.delete(x))
+      const pairs = catalog?.categories.find((c) => c.id === cat)?.conflicts ?? []
+      for (const [a, b] of pairs) {
+        if (id === a) cur.delete(b)
+        if (id === b) cur.delete(a)
+      }
       cur.add(id)
     }
     if (legacy) cur.add('spotting')

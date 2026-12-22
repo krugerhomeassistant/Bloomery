@@ -16,7 +16,7 @@ from .i18n import _
 from .models import has_spotting
 
 REPORT_CATS = {"symptoms", "mood", "digestion", "discharge"}
-SKIP = {"none", "fine"}
+SKIP = {"none", "fine", "pain_free"}
 
 
 def _tags(tags: dict | None, cats: set[str] = REPORT_CATS) -> list[str]:

@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 from sqlmodel import Session
 
-from ..catalog import CATALOG, LABELS, catalog_json
+from ..catalog import CATALOG, LABELS, catalog_json, has_new_conflict
 from ..db import get_session
 from ..i18n import CATALOGS, _, use_user
 from ..models import BLEEDING, DayLog, Setting, User, has_spotting, now
@@ -125,6 +125,8 @@ def quick_log(body: QuickLog, user: KeyUser, db: DB):
         and (log.flow in BLEEDING or body.flow in BLEEDING)
     ):
         raise HTTPException(409, _("Change the bleeding type in the daily log first."))
+    if has_new_conflict(tags, log.tags):
+        raise HTTPException(409, _("Conflicting selections. Review the daily log."))
     log.tags = tags
     if body.flow:
         log.flow = body.flow
