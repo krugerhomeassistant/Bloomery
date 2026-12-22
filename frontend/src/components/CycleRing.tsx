@@ -14,7 +14,7 @@ const THEMES: Record<string, { bg: string; fg: string; accent: string }> = {
   empty: { bg: 'radial-gradient(circle at 30% 25%, var(--color-card) 0%, var(--color-pink-50) 55%, var(--color-pink-100) 100%)', fg: 'var(--color-ink)', accent: '#FF4A7D' },
 }
 
-export function CycleRing({ ov, children }: { ov: Overview | null; children?: ReactNode }) {
+export function CycleRing({ ov, children, action }: { ov: Overview | null; children?: ReactNode; action?: ReactNode }) {
   const st = ov?.status
   const theme = THEMES[st?.state ?? 'empty'] ?? THEMES.cycle
   const S = 320, C = S / 2, R = 150
@@ -68,26 +68,27 @@ export function CycleRing({ ov, children }: { ov: Overview | null; children?: Re
   }
   return (
     <>
-    <div className="relative mx-auto aspect-square w-full max-w-[320px]">
+    <div className={`relative mx-auto aspect-square w-full ${action ? 'max-w-[280px]' : 'max-w-[320px]'}`}>
       <svg viewBox={`0 0 ${S} ${S}`} className="absolute inset-0 h-full w-full overflow-visible">
         <circle cx={C} cy={C} r={R} stroke="var(--color-line)" strokeWidth="9" fill="none" />
         {arcs}
       </svg>
       <div
-        className="absolute inset-[22px] flex flex-col items-center justify-center rounded-full px-8 text-center shadow-[0_20px_50px_-12px_rgba(255,74,125,0.35)] transition-all duration-500"
+        className="absolute inset-[7%] flex flex-col items-center justify-center rounded-full px-2 text-center [overflow-wrap:anywhere] shadow-[0_20px_50px_-12px_rgba(255,74,125,0.35)] transition-all duration-500"
         style={{ background: theme.bg, color: theme.fg }}
       >
-        <div className="text-base font-bold opacity-90">{st?.label ?? ' '}</div>
-        <div className="my-0.5 text-[2.6rem] leading-tight font-black" style={{ color: st?.state === 'cycle' ? theme.accent : undefined }}>
+        <div className="max-w-44 text-sm font-bold opacity-90">{st?.label ?? ' '}</div>
+        <div className={`my-0.5 text-balance leading-tight ${st?.state === 'empty' ? 'text-2xl' : 'text-4xl'} font-black`} style={{ color: st?.state === 'cycle' ? theme.accent : undefined }}>
           {st?.headline ?? '…'}
         </div>
-        <div className="text-sm font-semibold opacity-80">{st?.sub}</div>
-        {children && <div className="mt-4">{children}</div>}
+        <div className="text-balance text-[13px] tracking-tight leading-4 font-semibold opacity-90">{st?.sub}</div>
+        {children && <div className="mt-2 max-w-44">{children}</div>}
       </div>
     </div>
+    {action && <div className="mx-auto mt-2 max-w-[280px]">{action}</div>}
     {legend && (
-      <div className="mx-auto mt-3 max-w-[320px] text-center">
-        <div className="flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-xs font-semibold">{legend}</div>
+      <div className="mx-auto mt-2 max-w-sm text-center">
+        <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs font-semibold">{legend}</div>
         <p className="mt-1.5 text-[11px] leading-snug text-muted">{caption}</p>
       </div>
     )}

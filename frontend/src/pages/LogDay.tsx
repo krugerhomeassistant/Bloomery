@@ -152,6 +152,9 @@ export default function LogDay() {
   }
 
   const groups = catalog ? groupsFor(catalog, tags, prefs.categoryOrder) : []
+  // Ratings follow flow even when categories are reordered or filtered.
+  const sections: (Group | 'ratings')[] = [...groups]
+  sections.splice(groups.findIndex(group => group.id === 'flow') + 1, 0, 'ratings')
   const query = q.trim().toLowerCase()
   const selected = (cat: string, id: string) =>
     cat === 'flow' ? log?.flow === id : cat === 'spotting' ? spotting : !!log?.tags[cat]?.includes(id)
@@ -294,8 +297,8 @@ export default function LogDay() {
                 {favorites}
               </Section>
             )}
-            <DailyRatings log={log} update={setLog} query={query} />
-            {groups.map((group) => {
+            {sections.map((group) => {
+              if (group === 'ratings') return <DailyRatings key="ratings" log={log} update={setLog} query={query} />
               const cat = group.id
               const hidden = prefs.hiddenCategories.includes(cat)
               const items = group.items.filter((i) => {

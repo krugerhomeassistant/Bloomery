@@ -14,6 +14,7 @@ for n in {1..50}; do
   if grep -q 'Uvicorn running on' "$BLOOMERY_DATA_DIR/server.log"; then
     node scripts/test-language.cjs
     node scripts/test-catalog.cjs
+    node scripts/test-today.cjs
     exit 0
   fi
   sleep .2

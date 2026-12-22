@@ -63,7 +63,7 @@ export default function Today() {
       </header>
 
       {/* week strip */}
-      <div className="mb-5 grid grid-cols-7 gap-1 px-1">
+      <div className="mb-3 grid grid-cols-7 gap-1 px-1">
         {Array.from({ length: 7 }, (_, i) => {
           const d = addDays(weekStart, i)
           const info = week?.find((w) => w.date === iso(d))
@@ -87,11 +87,17 @@ export default function Today() {
         })}
       </div>
 
-      <CycleRing ov={ov}>
+      <CycleRing ov={ov} action={
+        <button onClick={() => openLog(iso(new Date()))}
+          className="btn min-h-12 w-full bg-pink-600 px-4 text-white shadow-md hover:bg-pink-700">
+          <Plus aria-hidden="true" size={20} className="shrink-0" />
+          {t('Log your symptoms')}
+        </button>
+      }>
         {st && !ov?.pregnancy && (
           <button
             onClick={() => (inPeriod ? nav('/calendar?edit=1') : setConfirmStart(true))}
-            className={`btn px-5 py-2.5 text-sm shadow-md ${['period', 'late', 'due', 'fertile'].includes(st.state) ? 'bg-white text-pink-600' : 'bg-pink-500 text-white'}`}
+            className={`btn min-h-11 px-3 py-2 text-sm leading-tight shadow-md ${['period', 'late', 'due', 'fertile'].includes(st.state) ? 'bg-white text-pink-600' : 'bg-pink-500 text-white'}`}
           >
             {inPeriod ? t('Edit period dates') : t('Log period')}
           </button>
@@ -99,40 +105,35 @@ export default function Today() {
       </CycleRing>
 
       <SectionTitle>{t('My daily insights ·')} <span className="text-muted">{t('Today')}</span></SectionTitle>
-      <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-2">
-        <button onClick={() => openLog(iso(new Date()))}
-          className="flex h-40 w-32 shrink-0 flex-col justify-between rounded-3xl bg-gradient-to-br from-pink-400 to-pink-500 p-4 text-left text-white shadow-lg shadow-pink-500/25">
-          <span className="font-extrabold leading-tight">{t('Log your symptoms')}</span>
-          <span className="grid h-10 w-10 place-items-center self-end rounded-full bg-white/25"><Plus /></span>
-        </button>
+      <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-2 [overflow-wrap:anywhere]">
         <button onClick={() => setShowInsight(true)}
-          className="card flex h-40 w-44 shrink-0 flex-col justify-between bg-gradient-to-br from-[#F4ECFF] to-[#FFE3EC] p-4 text-left dark:from-[#2B2340] dark:to-[#3A2130]">
+          className="card flex min-h-40 w-44 shrink-0 flex-col justify-between bg-gradient-to-br from-[#F4ECFF] to-[#FFE3EC] p-4 text-left dark:from-[#2B2340] dark:to-[#3A2130]">
           <span className="flex items-center gap-1.5 text-xs font-extrabold uppercase text-[#7C5CE0]"><Sparkles size={14} /> {daily.data?.source === 'ai' ? t('AI insight') : t('Insight')}</span>
           <span className="line-clamp-4 text-sm font-semibold">{daily.loading && !daily.data ? t('Thinking…') : daily.data?.content}</span>
         </button>
         {feed?.map((c) => (
           <button key={c.kind + c.title} onClick={() => (c.kind === 'recap' && c.start ? setRecapStart(c.start) : setCard(c))}
-            className={`card flex h-40 w-40 shrink-0 flex-col justify-between p-4 text-left ${CARD_BG[c.kind] ?? ''}`}>
+            className={`card flex min-h-40 w-40 shrink-0 flex-col justify-between p-4 text-left ${CARD_BG[c.kind] ?? ''}`}>
             <span className="text-3xl">{c.emoji}</span>
             <span><span className="block font-extrabold leading-tight">{c.title}</span>
               <span className="line-clamp-2 text-xs text-muted">{c.text}</span></span>
           </button>
         ))}
         {phase && (
-          <div className="card flex h-40 w-36 shrink-0 flex-col justify-between p-4">
+          <div className="card flex min-h-40 w-36 shrink-0 flex-col justify-between p-4">
             <span className="text-3xl">{phase.emoji}</span>
             <span><span className="block font-extrabold leading-tight">{t(phase.name)}</span><span className="text-xs text-muted">{t(phase.text)}</span></span>
           </div>
         )}
         {st?.cycle_day && (
-          <div className="card flex h-40 w-32 shrink-0 flex-col justify-between p-4">
+          <div className="card flex min-h-40 w-32 shrink-0 flex-col justify-between p-4">
             <span className="text-xs font-extrabold uppercase text-muted">{t('Cycle day')}</span>
             <span className="text-5xl font-black text-pink-500">{st.cycle_day}</span>
             <span className="text-xs text-muted">{t('of ~')}{ov?.predicted_cycle_length}</span>
           </div>
         )}
         {ov?.next_period && (
-          <div className="card flex h-40 w-36 shrink-0 flex-col justify-between p-4">
+          <div className="card flex min-h-40 w-36 shrink-0 flex-col justify-between p-4">
             <span className="text-xs font-extrabold uppercase text-muted">{t('Next period')}</span>
             <span className="text-2xl font-black">{format(parseISO(ov.next_period), 'MMM d')}</span>
             <span className="text-xs text-muted">± {ov.uncertainty_days} {t('days')}</span>
