@@ -42,10 +42,10 @@ export default function Calendar() {
   const save = async () => {
     setSaving(true)
     const before = new Set((data ?? []).filter((d) => d.kind === 'period').map((d) => d.date))
-    await api('/api/period', {
+    try { await api('/api/period', {
       method: 'PUT',
       body: { add: [...draft].filter((d) => !before.has(d)), remove: [...before].filter((d) => !draft.has(d)) },
-    })
+    }) } catch (e) { setSaving(false); alert((e as Error).message); return }
     setSaving(false)
     setParams({})
     bump()
@@ -88,7 +88,8 @@ export default function Calendar() {
                     const on = draft.has(v), disabled = isAfter(d, editLimit)
                     return (
                       <button key={v} disabled={disabled} onClick={() => toggle(v)} className="flex flex-col items-center gap-0.5 disabled:opacity-30">
-                        <span className={`text-xs ${today ? 'font-black' : 'text-muted'}`}>{format(d, 'd')}</span>
+                        <span className={`text-xs ${today ? 'font-black' : 'text-muted'}`}>{format(d, 'd')}
+                        {info?.spotting && <span aria-label={t('Intermenstrual bleeding')} role="img" className="absolute -bottom-0.5 right-0 h-2.5 w-2.5 rotate-45 rounded-sm bg-orange-600 ring-1 ring-white" />}</span>
                         <span className={`grid h-7 w-7 place-items-center rounded-full border-2 transition ${on ? 'border-pink-500 bg-pink-500 text-white' : 'border-pink-200'}`}>
                           {on && <Check size={16} strokeWidth={3} />}
                         </span>
@@ -105,6 +106,7 @@ export default function Calendar() {
                         ${selected === v ? 'ring-2 ring-ink ring-offset-2 ring-offset-canvas' : ''}
                         ${today ? 'underline decoration-2 underline-offset-4' : ''}`}>
                         {format(d, 'd')}
+                        {info?.spotting && <span aria-label={t('Intermenstrual bleeding')} role="img" className="absolute -bottom-0.5 right-0 h-2.5 w-2.5 rotate-45 rounded-sm bg-orange-600 ring-1 ring-white" />}
                         {info?.has_log && <span className="absolute -bottom-0.5 h-1.5 w-1.5 rounded-full bg-[#7C5CE0]" />}
                       </span>
                     </button>
@@ -137,11 +139,12 @@ export default function Calendar() {
                     {sel.chance && CHANCE[sel.chance] && <span className="text-muted"> · {t(CHANCE[sel.chance])}</span>}
                   </div>
                 </div>
-                <button onClick={() => openLog(selected)} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-pink-500 text-white shadow-lg shadow-pink-500/30" aria-label={t('Log')}>
+                <button disabled={selected > iso(now)} onClick={() => openLog(selected)} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-pink-500 text-white shadow-lg shadow-pink-500/30" aria-label={t('Log')}>
                   <Plus />
                 </button>
               </div>
               <div className="mt-3 flex flex-wrap gap-3 text-[11px] font-semibold text-muted">
+                <Legend cls="rotate-45 rounded-sm bg-orange-600" label={t('Intermenstrual bleeding')} />
                 <Legend cls="bg-pink-500" label={t('Period')} />
                 <Legend cls="border-2 border-dashed border-pink-400" label={t('Predicted')} />
                 <Legend cls="bg-teal-400" label={t('Fertile')} />
@@ -156,5 +159,5 @@ export default function Calendar() {
 }
 
 const Legend = ({ cls, label }: { cls: string; label: string }) => (
-  <span className="flex items-center gap-1.5"><span className={`h-3 w-3 rounded-full ${cls}`} />{label}</span>
+  <span className="flex items-center gap-1.5"><span className={`h-3 w-3 ${cls.includes('rotate-45') ? '' : 'rounded-full'} ${cls}`} />{label}</span>
 )

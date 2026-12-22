@@ -44,7 +44,7 @@ export default function Today() {
   const st = ov?.status
   const inPeriod = st?.state === 'period'
   const logStart = async () => {
-    await api('/api/period/start', { body: { day: iso(new Date()) } })
+    try { await api('/api/period/start', { body: { day: iso(new Date()) } }) } catch (e) { alert((e as Error).message); return }
     setConfirmStart(false)
     bump()
   }
@@ -70,9 +70,9 @@ export default function Today() {
           const k = info?.kind
           const today = isToday(d)
           return (
-            <button key={i} onClick={() => openLog(iso(d))} className="flex flex-col items-center gap-1">
+            <button key={i} disabled={d > new Date()} onClick={() => openLog(iso(d))} className="flex flex-col items-center gap-1 disabled:opacity-40">
               <span className={`text-[11px] font-bold uppercase ${today ? 'text-ink' : 'text-muted'}`}>{today ? t('Today') : format(d, 'EEEEE')}</span>
-              <span className={`grid h-9 w-9 place-items-center rounded-full text-sm font-bold transition
+              <span className={`relative grid h-9 w-9 place-items-center rounded-full text-sm font-bold transition
                 ${k === 'period' ? 'bg-pink-500 text-white' : ''}
                 ${k === 'predicted_period' ? 'border-2 border-dashed border-pink-400 text-pink-500' : ''}
                 ${k === 'fertile' ? 'text-teal-500' : ''}
@@ -80,6 +80,7 @@ export default function Today() {
                 ${today && !k ? 'bg-ink text-canvas' : ''}
                 ${today && k ? 'ring-2 ring-ink ring-offset-2 ring-offset-canvas' : ''}`}>
                 {format(d, 'd')}
+                        {info?.spotting && <span aria-label={t('Intermenstrual bleeding')} role="img" className="absolute -bottom-0.5 right-0 h-2.5 w-2.5 rotate-45 rounded-sm bg-orange-600 ring-1 ring-white" />}
               </span>
             </button>
           )

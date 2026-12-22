@@ -243,7 +243,9 @@ def build_context(engine: Engine, logs: list, user) -> str:
         row = {"d": l.day.isoformat(), "cd": info["cycle_day"], "ph": info["phase"]}
         if l.flow:
             row["flow"] = l.flow
-        tags = [LABELS.get(f"{c}:{v}", v) for c, vs in (l.tags or {}).items() for v in vs]
+        tags = [
+            LABELS.get(f"{c}:{v}", v) for c, vs in (l.tags or {}).items() if c not in {"spotting", "custom"} for v in vs
+        ]
         if tags:
             row["tags"] = tags
         for k in ("temperature", "weight", "sleep_hours", "water_ml"):
@@ -317,7 +319,12 @@ def recap_context(engine: Engine, logs: list, seg) -> str:
             row = {"cd": (l.day - seg.start).days + 1, "ph": engine.day_info(l.day)["phase"]}
             if l.flow:
                 row["flow"] = l.flow
-            tags = [LABELS.get(f"{c}:{v}", v) for c, vs in (l.tags or {}).items() for v in vs]
+            tags = [
+                LABELS.get(f"{c}:{v}", v)
+                for c, vs in (l.tags or {}).items()
+                if c not in {"spotting", "custom"}
+                for v in vs
+            ]
             if tags:
                 row["tags"] = tags
             if l.temperature:

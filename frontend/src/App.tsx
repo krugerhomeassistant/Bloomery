@@ -76,7 +76,7 @@ export default function App() {
         <LogDay />
         {user.pin_set && locked && <LockScreen onUnlock={() => { markActive(); setLocked(false) }} />}
         {toast && (
-          <div role="status" className="sheet-in fixed inset-x-3 bottom-[calc(var(--nav-h)+0.75rem)] z-40 mx-auto flex max-w-md items-start gap-3 rounded-3xl bg-ink p-4 text-left text-sm text-canvas shadow-2xl">
+          <div role="status" className="sheet-in fixed inset-x-3 top-[calc(env(safe-area-inset-top)+4.5rem)] z-40 mx-auto flex max-w-md items-start gap-3 rounded-3xl bg-ink p-4 text-left text-sm text-canvas shadow-2xl">
             <span className="text-lg">💬</span><span className="flex-1">{toast}<span className="mt-1 block text-xs opacity-60">{t('Saved to today\'s insights')}</span></span>
             <button onClick={() => notify(null)} className="-m-1 rounded-full p-1 opacity-70 hover:opacity-100" aria-label={t('Dismiss')}><X size={18} /></button>
           </div>

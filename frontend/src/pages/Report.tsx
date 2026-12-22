@@ -11,7 +11,7 @@ type Cycle = { start: string; length: number | null; days_so_far: number | null;
 type Report = {
   generated: string; since: string; months: number
   patient: { name: string; age: number | null; goal: string; life_stage: string; pregnancy: { week: number; day: number; due: string } | null }
-  summary: { cycles: number; avg_cycle: number | null; min_cycle: number | null; max_cycle: number | null; sd_cycle: number | null; avg_period: number | null; last_period: string | null; next_period: string | null; regularity: string; luteal: number; bbt_confirmed: number }
+  summary: { spotting_days: number; cycles: number; avg_cycle: number | null; min_cycle: number | null; max_cycle: number | null; sd_cycle: number | null; avg_period: number | null; last_period: string | null; next_period: string | null; regularity: string; luteal: number; bbt_confirmed: number }
   cycles: Cycle[]
   flags: { level: string; title: string; text: string }[]
   symptoms: { label: string; days: number }[]
@@ -76,6 +76,7 @@ export default function Report() {
         </Section>
       )}
 
+      <p className="mt-3 text-sm font-bold print:mt-1 print:text-xs">{t('Intermenstrual bleeding')} · {t('{n} d', { n: s.spotting_days })}</p>
       <Section title={t('Cycles')}>
         <div className="-mx-1 overflow-x-auto"><table className="w-full min-w-[34rem] text-left text-sm print:min-w-0 print:text-[11px] [&_td]:px-1 [&_td]:align-top [&_th]:px-1 [&_th]:align-bottom">
           <thead className="text-xs uppercase text-muted"><tr><th className="py-1">{t('Start')}</th><th>{t('Length')}</th><th>{t('Period')}</th><th>{t('Heavy days')}</th><th>{t('Spotting*')}</th><th>{t('Ovulation')}</th><th>{t('Most logged')}</th></tr></thead>
@@ -93,7 +94,7 @@ export default function Report() {
             ))}
           </tbody>
         </table></div>
-        <p className="mt-1 text-xs text-muted">{t('*Spotting outside the period. Ovulation is estimated from cycle length unless confirmed by a sustained temperature rise (BBT,')} {s.bbt_confirmed} {t('cycles).')}</p>
+        <p className="mt-1 text-xs text-muted">{t('*Intermenstrual bleeding days. Ovulation is estimated from cycle length unless confirmed by a sustained temperature rise (BBT,')} {s.bbt_confirmed} {t('cycles).')}</p>
       </Section>
 
       <Section title={t('Cycle length over time')}><div className="print:max-w-sm"><CycleTrend history={[...r.cycles]} /></div></Section>

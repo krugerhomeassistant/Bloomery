@@ -17,7 +17,7 @@ from sqlmodel import Session
 from ..catalog import CATALOG, LABELS, catalog_json
 from ..db import get_session
 from ..i18n import CATALOGS, _, use_user
-from ..models import DayLog, Setting, User, now
+from ..models import BLEEDING, DayLog, Setting, User, has_spotting, now
 from .tracking import PeriodStart, _get_log, period_start
 
 router = APIRouter(prefix="/api/quick", tags=["quick log"])
@@ -120,6 +120,11 @@ def quick_log(body: QuickLog, user: KeyUser, db: DB):
     for cat, item in pairs:
         if item not in tags.setdefault(cat, []):
             tags[cat].append(item)
+    if (body.flow in BLEEDING and has_spotting(log)) or (
+        (body.flow == "spotting" or ("discharge", "spotting") in pairs)
+        and (log.flow in BLEEDING or body.flow in BLEEDING)
+    ):
+        raise HTTPException(409, _("Change the bleeding type in the daily log first."))
     log.tags = tags
     if body.flow:
         log.flow = body.flow

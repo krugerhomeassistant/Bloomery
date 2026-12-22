@@ -81,7 +81,7 @@ export default function Profile() {
       let j: any = null
       try { j = JSON.parse(text) } catch {}
       if (j?.app === 'bloomery') {
-        const r = await api<{ imported: number }>('/api/import', { body: { logs: j.logs ?? [], replace: false }, today: false })
+        const r = await api<{ imported: number }>('/api/import', { body: { logs: j.logs ?? [], custom_tags: j.custom_tags ?? [], tracking_preferences: j.tracking_preferences, replace: false }, today: false })
         setMsg(t('Imported {n} days', { n: r.imported }))
       } else {
         const r = await api<{ source: string; days: number; first: string; last: string }>('/api/import/other', { body: { content: text }, today: false })

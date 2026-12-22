@@ -4,7 +4,7 @@ from datetime import date, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlmodel import delete, select
 
 from .. import contraception
@@ -13,8 +13,9 @@ from ..catalog import LABELS, VALID, catalog_json
 from ..cycles import symptom_heatmap, symptom_patterns
 from ..deps import SessionDep, TodayDep, UserDep, bc_config, build_engine
 from ..i18n import LANGS, _, language
-from ..models import BLEEDING, ChatMessage, DayLog, InsightCache, Setting, User, now
+from ..models import BLEEDING, ChatMessage, CustomTag, DayLog, InsightCache, Setting, User, has_spotting, now
 from .auth import public_user
+from .custom_tags import TagData, import_tags, owned
 
 router = APIRouter(prefix="/api", tags=["tracking"])
 D = timedelta
@@ -118,11 +119,30 @@ class LogIn(BaseModel):
     sleep_hours: float | None = Field(None, ge=0, le=24)
     notes: str = Field("", max_length=5000)
 
+    @model_validator(mode="after")
+    def check_details(self):
+        if self.tags.get("spotting") and not has_spotting(self):
+            raise ValueError("Spotting details require spotting")
+        return self
+
     @field_validator("tags")
     @classmethod
     def _valid_tags(cls, v: dict[str, list[str]]):
         out = {}
         for cat, vals in v.items():
+            if cat == "custom":
+                if vals:
+                    out[cat] = sorted(set(vals))
+                continue
+            if cat == "spotting":
+                levels = {"light", "medium", "heavy"}
+                colors = {"red", "brown"}
+                values = set(vals)
+                if values - levels - colors or len(values & levels) > 1 or len(values & colors) > 1:
+                    raise ValueError("Invalid spotting details")
+                if values:
+                    out[cat] = sorted(values)
+                continue
             if cat not in VALID:
                 raise ValueError(f"unknown category {cat}")
             bad = set(vals) - VALID[cat]
@@ -156,8 +176,19 @@ def get_log(day: date, user: UserDep, db: SessionDep):
 
 
 @router.put("/logs/{day}")
-def put_log(day: date, body: LogIn, user: UserDep, db: SessionDep):
+def put_log(day: date, body: LogIn, user: UserDep, db: SessionDep, confirm_change: bool = False):
     l = _get_log(db, user, day) or DayLog(user_id=user.id, day=day)
+    if custom := body.tags.get("custom"):
+        allowed = {t.id for t in owned(db, user) if not t.archived or t.id in l.tags.get("custom", [])}
+        if set(custom) - allowed:
+            raise HTTPException(422, "Unknown or archived tag")
+    if body.flow in BLEEDING and has_spotting(body) and not (l.flow in BLEEDING and has_spotting(l)):
+        raise HTTPException(422, "Choose one bleeding type")
+    if not confirm_change and (
+        (l.flow in BLEEDING and has_spotting(body) and body.flow not in BLEEDING)
+        or (has_spotting(l) and body.flow in BLEEDING and not has_spotting(body))
+    ):
+        raise HTTPException(409, _("Confirm the change of bleeding type"))
     before = {f"{c}:{v}" for c, vs in (l.tags or {}).items() for v in vs}
     for k, v in body.model_dump().items():
         setattr(l, k, v)
@@ -193,6 +224,8 @@ class PeriodEdit(BaseModel):
 
 def _set_flow(db, user: User, d: date, flow: str | None):
     l = _get_log(db, user, d)
+    if l and has_spotting(l) and l.flow not in BLEEDING:
+        return
     if flow is None:
         if l and l.flow:
             l.flow = None
@@ -212,6 +245,9 @@ def _set_flow(db, user: User, d: date, flow: str | None):
 def edit_period(body: PeriodEdit, user: UserDep, db: SessionDep):
     """Calendar edit mode: toggle bleeding days."""
     for d in body.add:
+        if (existing := _get_log(db, user, d)) and has_spotting(existing) and existing.flow not in BLEEDING:
+            raise HTTPException(409, _("Change the bleeding type in the daily log first."))
+    for d in body.add:
         _set_flow(db, user, d, "medium")
     for d in body.remove:
         _set_flow(db, user, d, None)
@@ -227,10 +263,18 @@ class PeriodStart(BaseModel):
 def period_start(body: PeriodStart, user: UserDep, db: SessionDep, today: TodayDep):
     """Flo-style 'Log period': mark start + expected length (user can trim later)."""
     eng = build_engine(db, user, today)
+    skipped = 0
     for i in range(eng.predicted_period):
-        _set_flow(db, user, body.day + D(days=i), "medium")
+        target = body.day + D(days=i)
+        existing = _get_log(db, user, target)
+        if existing and has_spotting(existing) and existing.flow not in BLEEDING:
+            if not i:
+                raise HTTPException(409, _("Change the bleeding type in the daily log first."))
+            skipped += 1
+            continue
+        _set_flow(db, user, target, "medium")
     db.commit()
-    return {"ok": True, "days": eng.predicted_period}
+    return {"ok": True, "days": eng.predicted_period - skipped}
 
 
 @router.post("/period/end")
@@ -263,6 +307,7 @@ def calendar(user: UserDep, db: SessionDep, today: TodayDep, start: date, end: d
     for d in days:
         l = logs.get(d["date"])
         d["flow"] = l.flow if l else None
+        d["spotting"] = bool(l and has_spotting(l))
         d["has_log"] = bool(l and (l.tags or l.notes or l.temperature or l.weight))
     return days
 
@@ -346,13 +391,60 @@ def insights(user: UserDep, db: SessionDep, today: TodayDep):
     }
 
 
+class TrackingPreferences(BaseModel):
+    categoryOrder: list[str] = []
+    hiddenCategories: list[str] = []
+    hiddenItems: list[str] = []
+    favorites: list[str] = []
+
+    @field_validator("*")
+    @classmethod
+    def unique(cls, values):
+        return list(dict.fromkeys(values))
+
+
+@router.get("/tracking-preferences")
+def preferences(user: UserDep, db: SessionDep):
+    row = db.get(Setting, f"tracking:{user.id}")
+    return TrackingPreferences.model_validate_json(row.value) if row else TrackingPreferences()
+
+
+def store_preferences(user, db, body):
+    options = {
+        **VALID,
+        "flow": {"light", "medium", "heavy"},
+        "spotting": {"present"},
+        "custom": {tag.id for tag in owned(db, user)},
+    }
+    keys = {f"{category}:{v}" for category, items in options.items() for v in items}
+    if set(body.categoryOrder + body.hiddenCategories) - set(options) or set(body.hiddenItems + body.favorites) - keys:
+        raise HTTPException(422, "Unknown tracking option")
+    db.merge(Setting(key=f"tracking:{user.id}", value=body.model_dump_json()))
+
+
+@router.put("/tracking-preferences")
+def set_preferences(body: TrackingPreferences, user: UserDep, db: SessionDep):
+    store_preferences(user, db, body)
+    db.commit()
+    return body
+
+
+@router.delete("/tracking-preferences")
+def reset_preferences(user: UserDep, db: SessionDep):
+    db.exec(delete(Setting).where(Setting.key == f"tracking:{user.id}"))
+    db.commit()
+    return TrackingPreferences()
+
+
 # ---------------------------------------------------------------- data ownership
 @router.get("/export")
 def export(user: UserDep, db: SessionDep):
     logs = db.exec(select(DayLog).where(DayLog.user_id == user.id).order_by(DayLog.day)).all()
     return {
         "app": "bloomery",
-        "version": 1,
+        "version": 2,
+        "tracking_preferences": preferences(user, db),
+        "custom_tags": [TagData.model_validate(t, from_attributes=True).model_dump() for t in owned(db, user)],
         "exported_at": now().isoformat(),
         "profile": public_user(user),
         "logs": [l.model_dump(mode="json", exclude={"user_id", "id"}) for l in logs],
@@ -360,19 +452,42 @@ def export(user: UserDep, db: SessionDep):
 
 
 class ImportBody(BaseModel):
+    tracking_preferences: TrackingPreferences | None = None
+    custom_tags: list[TagData] = []
     logs: list[dict]
     replace: bool = False
 
 
 @router.post("/import")
 def import_data(body: ImportBody, user: UserDep, db: SessionDep):
+    mapped = import_tags(db, user, body.custom_tags)
+    if prefs := body.tracking_preferences:
+        for items in (prefs.favorites, prefs.hiddenItems):
+            for i, key in enumerate(items):
+                if key.startswith("custom:"):
+                    target = mapped.get(key[7:])
+                    if not target:
+                        raise HTTPException(422, "Unknown custom tag")
+                    items[i] = "custom:" + target
+        db.flush()
+        store_preferences(user, db, prefs)
     if body.replace:
         db.exec(delete(DayLog).where(DayLog.user_id == user.id))
     n = 0
     for raw in body.logs:
-        d = date.fromisoformat(str(raw["day"]))
-        data = LogIn.model_validate({k: raw.get(k) for k in LogIn.model_fields if raw.get(k) is not None})
+        try:
+            d = date.fromisoformat(str(raw["day"]))
+            data = LogIn.model_validate({k: raw.get(k) for k in LogIn.model_fields if raw.get(k) is not None})
+            if custom := data.tags.get("custom"):
+                data.tags["custom"] = sorted({mapped[i] for i in custom})
+        except (ValueError, KeyError) as exc:
+            raise HTTPException(422, "Invalid log or unknown tag") from exc
         l = _get_log(db, user, d) or DayLog(user_id=user.id, day=d)
+        if not body.replace and (
+            (has_spotting(l) and data.flow in BLEEDING and not has_spotting(data))
+            or (l.flow in BLEEDING and has_spotting(data) and data.flow not in BLEEDING)
+        ):
+            raise HTTPException(409, _("Change the bleeding type in the daily log first."))
         for k, v in data.model_dump().items():
             setattr(l, k, v)
         db.add(l)
@@ -423,7 +538,7 @@ def import_other(body: OtherImport, user: UserDep, db: SessionDep):
 
 @router.delete("/account")
 def delete_account(request: Request, user: UserDep, db: SessionDep):
-    for m in (DayLog, ChatMessage, InsightCache):
+    for m in (DayLog, CustomTag, ChatMessage, InsightCache):
         db.exec(delete(m).where(m.user_id == user.id))
     u = str(user.id)  # per-user settings: <kind>:<uid>, recap:<uid>:<start>, and token rows whose value is the uid
     db.exec(

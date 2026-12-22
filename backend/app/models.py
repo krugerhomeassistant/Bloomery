@@ -1,5 +1,6 @@
 from datetime import UTC, date, datetime
 from typing import Any
+from uuid import uuid4
 
 from sqlalchemy import JSON, Column, UniqueConstraint
 from sqlmodel import Field, SQLModel
@@ -30,6 +31,18 @@ class User(SQLModel, table=True):
     weight_unit: str = "kg"
 
 
+class CustomTag(SQLModel, table=True):
+    __table_args__ = (UniqueConstraint("user_id", "name_key"),)
+    id: str = Field(default_factory=lambda: str(uuid4()), primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True, ondelete="CASCADE")
+    name: str
+    name_key: str | None = None  # NULL frees the name while archived
+    color: str
+    icon: str
+    archived: bool = False
+    created_at: datetime = Field(default_factory=now)
+
+
 class DayLog(SQLModel, table=True):
     __table_args__ = (UniqueConstraint("user_id", "day"),)
 
@@ -44,6 +57,10 @@ class DayLog(SQLModel, table=True):
     sleep_hours: float | None = None
     notes: str = ""
     updated_at: datetime = Field(default_factory=now)
+
+
+def has_spotting(log) -> bool:
+    return log.flow == "spotting" or "spotting" in log.tags.get("discharge", [])
 
 
 class ChatMessage(SQLModel, table=True):

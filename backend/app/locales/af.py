@@ -1,6 +1,9 @@
 """Afrikaans. Keys are the exact English source strings; keep {placeholders} identical. Native-speaker review welcome."""
 
 STRINGS: dict[str, str] = {
+    "This tag name is already in use.": "Hierdie etiketnaam word reeds gebruik.",
+    "Confirm the change of bleeding type": "Bevestig die verandering van bloedingstipe",
+    "Change the bleeding type in the daily log first.": "Verander eers die bloedingstipe in die dagboek.",
     # Short bits glued onto other sentences
     " Chance of pregnancy is higher until it closes.": " Die kans op swangerskap is hoër totdat dit sluit.",
     " These are your best days to try.": " Dit is jou beste dae om te probeer.",

@@ -5,8 +5,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
-- Add German, Danish, Dutch and Swedish to the app, notifications, reports and Home Assistant.
-- Share language settings across the app and server and validate translation keys and placeholders for every registered language.
+- Navigate a week of entries, search and edit wrapped options with category help and a save-before-leaving prompt.
+
+- Personalise the daily log with synced favourites, category order and visibility.
+
+- Create, edit, archive and export private tags without losing their history.
+
+- Log intermenstrual bleeding separately with optional intensity and colour, calendar markers and daily report counts.
+
+- Register display languages once for the app and server. Check catalog coverage across languages.
+
+- Add German for the app, tracking catalog, notifications, reports and Home Assistant.
+
+- Add Danish for the app, tracking catalog, notifications, reports and Home Assistant.
+
+- Add Dutch for the app, tracking catalog, notifications, reports and Home Assistant.
+
+- Add Swedish for the app, tracking catalog, notifications, reports and Home Assistant.
+
+- Check translations and placeholders for all registered languages across the app and Home Assistant.
 - Preserve existing English and Afrikaans Quick Log shortcuts when adding languages.
 
 ## [2.4.0] - 2026-10-30

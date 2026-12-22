@@ -553,6 +553,8 @@ def symptom_patterns(engine: Engine, logs: list[tuple[date, dict]], catalog_labe
     for d, tags in logs:
         phase = engine.day_info(d)["phase"]
         for cat, vals in (tags or {}).items():
+            if cat in {"custom", "spotting"}:
+                continue
             for v in vals if isinstance(vals, list) else []:
                 key = f"{cat}:{v}"
                 total[key] += 1
@@ -597,6 +599,8 @@ def symptom_heatmap(
         if not seg or (cd := (d - seg.start).days + 1) > days:
             continue
         for cat, vals in (tags or {}).items():
+            if cat in {"custom", "spotting"}:
+                continue
             for v in vals if isinstance(vals, list) else []:
                 if v in ("none", "fine"):
                     continue

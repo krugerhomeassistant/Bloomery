@@ -11,7 +11,12 @@ export function Sheet({ open, onClose, title, children, full }: {
 }) {
   useEffect(() => {
     if (!open) return
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const k = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      // The same keystroke must not also dismiss a newly opened native confirmation dialog.
+      e.preventDefault()
+      onClose()
+    }
     addEventListener('keydown', k)
     document.body.style.overflow = 'hidden'
     return () => {
