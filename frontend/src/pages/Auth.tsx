@@ -1,11 +1,12 @@
+import LanguageSelect from '../components/LanguageSelect'
 import { useEffect, useState, type FormEvent } from 'react'
 import { api, type User } from '../api'
 import { useApp } from '../state'
 import { Logo } from '../components/ui'
-import { LANGS, t, type Lang } from '../i18n'
+import { t } from '../i18n'
 
 export default function Auth() {
-  const { setUser, lang, changeLang } = useApp()
+  const { setUser, lang } = useApp()
   const [regOpen, setRegOpen] = useState(false)
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [f, setF] = useState({ username: '', password: '', display_name: '' })
@@ -36,10 +37,7 @@ export default function Auth() {
     <div className="flex min-h-full flex-col items-center justify-center bg-gradient-to-b from-pink-100 to-canvas px-6 py-10">
       <div className="w-full max-w-sm">
         <div className="mb-3 flex justify-end">
-          <select className="rounded-xl bg-card px-3 py-2 text-sm font-bold" aria-label={t('Language')}
-            value={lang} onChange={(event) => changeLang(event.target.value as Lang)}>
-            {Object.entries(LANGS).map(([code, name]) => <option key={code} value={code}>{name}</option>)}
-          </select>
+          <LanguageSelect />
         </div>
         <div className="mb-8 flex flex-col items-center gap-3 text-center">
           <Logo size={72} />

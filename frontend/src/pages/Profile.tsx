@@ -1,3 +1,4 @@
+import LanguageSelect from '../components/LanguageSelect'
 import { useRef, useState, type ReactNode } from 'react'
 import { Pencil, Type, Languages, Bell, ChevronRight, Download, LogOut, Moon, Sparkles, Trash2, Upload, KeyRound, Lock, DatabaseBackup, Pill } from 'lucide-react'
 import { api, iso, type LifeStage, type Overview, type User } from '../api'
@@ -13,7 +14,7 @@ import Passkeys from '../components/Passkeys'
 import Automations from '../components/Automations'
 import Words from '../components/Words'
 import BirthControl, { METHODS } from '../components/BirthControl'
-import { LANGS, N_, t, type Lang } from '../i18n'
+import { N_, t } from '../i18n'
 
 const STAGE_HELP: Record<LifeStage, string> = {
   cycle: N_('Period and fertility predictions from your logs.'),
@@ -22,7 +23,7 @@ const STAGE_HELP: Record<LifeStage, string> = {
 }
 
 export default function Profile({ locked }: { locked: boolean }) {
-  const { user, setUser, bump, theme, setTheme, lang, changeLang } = useApp()
+  const { user, setUser, bump, theme, setTheme } = useApp()
   const ov = useFetch<Overview>('/api/cycle/overview').data
   const share = useFetch<PartnerLink>('/api/tokens/share')
   const ha = useFetch<{ token: string | null }>('/api/tokens/ha')
@@ -154,7 +155,7 @@ export default function Profile({ locked }: { locked: boolean }) {
             <Segmented value={theme} onChange={(v) => setTheme(v as any)} options={[['system', t('Auto')], ['light', t('Light')], ['dark', t('Dark')]]} /></div>
           <button className="flex w-full items-center justify-between text-left" onClick={() => setWordsOpen(true)}><span className="flex items-center gap-2 font-semibold"><Type size={18} /> {t('My words')}</span><span className="flex items-center gap-1 text-sm text-muted">{user.words.length || ''}<ChevronRight size={18} /></span></button>
           <div className="flex flex-wrap items-center justify-between gap-2"><span className="flex items-center gap-2 font-semibold"><Languages size={18} /> {t('Language')}</span>
-            <Segmented value={lang} onChange={(v) => changeLang(v as Lang)} options={Object.entries(LANGS) as [string, string][]} /></div>
+            <LanguageSelect /></div>
         </div>
       </Group>
 

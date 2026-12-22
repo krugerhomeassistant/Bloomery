@@ -46,12 +46,13 @@ async function run(browser, width) {
   // Check all registered languages and return to German for the printable report.
   for (const code of [...Object.keys(languages).filter(k => k !== 'de'), 'de']) {
     const label = languages[code].name
-    const button = page.getByRole('button', { name: label, exact: true })
-    await button.click()
+    const picker = page.locator('select[data-language-picker]')
+    await picker.selectOption(code)
     await check(code)
     await page.waitForFunction(lang => localStorage.getItem('lang') === lang, code)
     await page.reload()
-    await page.getByRole('button', { name: label, exact: true }).waitFor()
+    await page.waitForFunction(code => document.querySelector('select[data-language-picker]')?.value === code, code)
+    assert.equal(await picker.locator('option:checked').innerText(), label)
     assert.equal((await (await page.request.get('/api/auth/me')).json()).lang, code)
     await check(code)
     if (code === 'nl' || code === 'sv') {
