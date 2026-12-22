@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+- Log skin, hair and scalp, breast and bladder symptoms separately. Existing acne and breast entries keep their history.
+
+- Enter sleep in hours and minutes, record how you woke up, restless sleep and vivid dreams. Sleep reuses existing insomnia and night sweat entries.
+
+- Rate energy, pain and hot flashes on optional five-point scales. Insights distinguishes unrated symptoms from zero and missing entries.
+
 - Log very heavy menstrual flow in the daily log, Quick Log and Home Assistant. The doctor’s report counts heavy and very heavy days separately.
 
 - Navigate a week of entries, search and edit wrapped options with category help and a save-before-leaving prompt.

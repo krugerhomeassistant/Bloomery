@@ -55,7 +55,7 @@ export type User = {
 export type LifeStage = 'cycle' | 'pregnancy' | 'perimenopause'
 export type Pregnancy = { lmp: string; days: number; week: number; day: number; due: string; days_left: number; trimester: number; size: string | null }
 export type Item = { id: string; label: string; emoji: string }
-export type Catalog = { flow: Item[]; categories: { id: string; title: string; color: string; items: Item[]; conflicts?: [string, string][] }[] }
+export type Catalog = { flow: Item[]; categories: { id: string; title: string; color: string; items: Item[]; normal?: string; relatedSymptoms?: string[]; conflicts?: [string, string][] }[] }
 export type Status = { state: string; label: string; headline: string; sub: string; cycle_day?: number; phase?: string; chance?: string }
 export type Segment = {
   start: string; end: string; length: number; period_end: string; ovulation: string

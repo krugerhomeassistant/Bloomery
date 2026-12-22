@@ -12,7 +12,7 @@ export type Preferences = {
 }
 export const defaults: Preferences = { categoryOrder: [], hiddenCategories: [], hiddenItems: [], favorites: [] }
 export type Option = Item & { color?: string; archived?: boolean }
-export type Group = { id: string; title: string; color: string; items: Option[] }
+export type Group = { id: string; title: string; color: string; items: Option[]; relatedSymptoms?: string[] }
 
 export function groupsFor(catalog: Catalog, tags: CustomTag[], order: string[]): Group[] {
   const groups: Group[] = [

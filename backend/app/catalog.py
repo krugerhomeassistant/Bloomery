@@ -38,6 +38,69 @@ CATALOG: list[dict] = [
         ],
     },
     {
+        "id": "skin",
+        "title": "Skin",
+        "color": "#BE5677",
+        "normal": "normal_skin",
+        "relatedSymptoms": ["acne"],
+        "items": [
+            ("normal_skin", "Normal skin", "✨"),
+            ("dry_skin", "Dry skin", "🏜️"),
+            ("oily_skin", "Oily skin", "💧"),
+            ("itchy_skin", "Itchy skin", "🪶"),
+        ],
+    },
+    {
+        "id": "hair",
+        "title": "Hair and scalp",
+        "color": "#906140",
+        "normal": "normal_hair",
+        "items": [
+            ("normal_hair", "Normal hair and scalp", "✨"),
+            ("dry_hair", "Dry hair", "🌾"),
+            ("oily_hair", "Oily hair", "💧"),
+            ("itchy_scalp", "Itchy scalp", "🪶"),
+            ("dry_scalp", "Dry scalp", "❄️"),
+            ("hair_loss", "Hair loss", "🪮"),
+        ],
+    },
+    {
+        "id": "breasts",
+        "title": "Breasts",
+        "color": "#B45385",
+        "normal": "no_breast_symptoms",
+        "relatedSymptoms": ["tender_breasts", "swollen_breasts"],
+        "items": [
+            ("no_breast_symptoms", "No breast symptoms", "👍"),
+            ("heavy_breasts", "Heavy breasts", "⚖️"),
+            ("nipple_discharge", "Nipple discharge", "💧"),
+        ],
+    },
+    {
+        "id": "bladder",
+        "title": "Bladder",
+        "color": "#197B89",
+        "normal": "no_bladder_symptoms",
+        "items": [
+            ("no_bladder_symptoms", "No bladder symptoms", "👍"),
+            ("urinary_urgency", "Urinary urgency", "🚻"),
+            ("burning_urination", "Burning during urination", "🔥"),
+            ("urine_leakage", "Urine leakage", "💧"),
+        ],
+    },
+    {
+        "id": "sleep",
+        "relatedSymptoms": ["insomnia", "night_sweats"],
+        "title": "Sleep",
+        "color": "#6366F1",
+        "items": [
+            ("woke_rested", "Woke up rested", "🌤️"),
+            ("woke_tired", "Woke up tired", "🥱"),
+            ("restless_sleep", "Restless sleep", "🛏️"),
+            ("vivid_dreams", "Vivid dreams", "💫"),
+        ],
+    },
+    {
         "id": "mood",
         "title": "Mood",
         "color": "#FFA940",
@@ -209,8 +272,15 @@ CATALOG: list[dict] = [
     },
 ]
 
+BODY_GROUPS = {c["id"]: c for c in CATALOG if "normal" in c}
+
 # Each pair excludes only the other item, leaving independent observations intact.
 CONFLICTS = {
+    **{
+        cat: [(group["normal"], item) for item, _, _emoji in group["items"] if item != group["normal"]]
+        for cat, group in BODY_GROUPS.items()
+    },
+    "sleep": [("woke_rested", "woke_tired")],
     "activity": [
         ("none", item)
         for category in CATALOG
@@ -243,8 +313,22 @@ CONFLICTS = {
 }
 
 
+PAIN_TAGS = {item for left, item in CONFLICTS["symptoms"] if left == "pain_free"}
+
+
 def has_new_conflict(tags: dict, previous: dict | None = None) -> bool:
     """Let users edit unrelated fields on old logs without discarding history."""
+    symptoms = set(tags.get("symptoms", []))
+    # Existing symptoms keep their original category in saved logs and shortcuts.
+    for cat, group in BODY_GROUPS.items():
+        if group["normal"] in tags.get(cat, []) and symptoms.intersection(group.get("relatedSymptoms", [])):
+            return True
+    for key, present, absent in (
+        ("pain_level", PAIN_TAGS, {"pain_free", "fine"}),
+        ("hot_flash_level", {"hot_flashes"}, {"fine"}),
+    ):
+        if (level := tags.get(key)) and symptoms & (present if level == ["0"] else absent):
+            return True
     for category, pairs in CONFLICTS.items():
         current = tags.get(category, [])
         old = (previous or {}).get(category, [])

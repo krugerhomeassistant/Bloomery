@@ -1,3 +1,4 @@
+import { RatingSummary, type Ratings } from '../components/DailyRatings'
 import { differenceInCalendarDays, parseISO } from 'date-fns'
 import { format, formatNumber, N_, t } from '../i18n'
 import { AlertCircle, FileText } from 'lucide-react'
@@ -11,6 +12,7 @@ import { useState } from 'react'
 
 type Hist = { start: string; length: number | null; days_so_far: number | null; period_length: number; ovulation: string; ovulation_confirmed: boolean }
 type Data = {
+  ratings: Ratings
   stats: { cycles_tracked: number; avg_cycle_length: number | null; avg_period_length: number | null; min_cycle: number | null; max_cycle: number | null; regularity: string; history: Hist[] }
   flags: { level: string; title: string; text: string }[]
   symptoms: { patterns: { tag: string; label: string; phase: string; count: number; share: number }[]; top: { tag: string; label: string; count: number }[] }
@@ -48,6 +50,7 @@ export default function Insights() {
         <Tile label={t('Luteal phase')} value={ov.luteal_length} unit={t('days')} sub={t('used for ovulation')} />
       </div>
 
+      {data.ratings && <RatingSummary ratings={data.ratings} />}
       {data.flags.length > 0 && (
         <>
           <SectionTitle>{t('Health check')}</SectionTitle>

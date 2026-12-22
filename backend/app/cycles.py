@@ -21,6 +21,7 @@ from datetime import date, timedelta
 from itertools import pairwise
 
 from .i18n import N_, _, fmt_date, plural
+from .ratings import RATINGS
 
 MERGE_GAP = 2
 MIN_CYCLE, MAX_CYCLE = 15, 90
@@ -553,7 +554,7 @@ def symptom_patterns(engine: Engine, logs: list[tuple[date, dict]], catalog_labe
     for d, tags in logs:
         phase = engine.day_info(d)["phase"]
         for cat, vals in (tags or {}).items():
-            if cat in {"custom", "spotting"}:
+            if cat in {"spotting", "custom", *RATINGS}:
                 continue
             for v in vals if isinstance(vals, list) else []:
                 if cat == "symptoms" and v == "pain_free":
@@ -601,7 +602,7 @@ def symptom_heatmap(
         if not seg or (cd := (d - seg.start).days + 1) > days:
             continue
         for cat, vals in (tags or {}).items():
-            if cat in {"custom", "spotting"}:
+            if cat in {"spotting", "custom", *RATINGS}:
                 continue
             for v in vals if isinstance(vals, list) else []:
                 if v in ("none", "fine", "pain_free"):

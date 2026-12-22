@@ -9,11 +9,12 @@ from sqlmodel import delete, select
 
 from .. import contraception
 from .. import feed as feed_mod
-from ..catalog import LABELS, VALID, catalog_json, has_new_conflict
+from ..catalog import LABELS, PAIN_TAGS, VALID, catalog_json, has_new_conflict
 from ..cycles import symptom_heatmap, symptom_patterns
 from ..deps import SessionDep, TodayDep, UserDep, bc_config, build_engine
 from ..i18n import LANGS, _, language
 from ..models import BLEEDING, ChatMessage, CustomTag, DayLog, Flow, InsightCache, Setting, User, has_spotting, now
+from ..ratings import LEVELS, RATINGS, rating_summary
 from .auth import public_user
 from .custom_tags import TagData, import_tags, owned
 
@@ -130,6 +131,12 @@ class LogIn(BaseModel):
     def _valid_tags(cls, v: dict[str, list[str]]):
         out = {}
         for cat, vals in v.items():
+            if cat in RATINGS:
+                if len(vals) > 1 or any(value not in LEVELS for value in vals):
+                    raise ValueError("Choose one rating from 0 to 4")
+                if vals:
+                    out[cat] = vals
+                continue
             if cat == "custom":
                 if vals:
                     out[cat] = sorted(set(vals))
@@ -158,7 +165,7 @@ def _get_log(db, user: User, d: date) -> DayLog | None:
 
 
 def _is_empty(l: DayLog) -> bool:
-    return not (l.flow or l.tags or l.temperature or l.weight or l.water_ml or l.sleep_hours or l.notes)
+    return not (l.flow or l.tags or l.temperature or l.weight or l.water_ml or l.sleep_hours is not None or l.notes)
 
 
 @router.get("/logs")
@@ -310,7 +317,7 @@ def calendar(user: UserDep, db: SessionDep, today: TodayDep, start: date, end: d
         l = logs.get(d["date"])
         d["flow"] = l.flow if l else None
         d["spotting"] = bool(l and has_spotting(l))
-        d["has_log"] = bool(l and (l.tags or l.notes or l.temperature or l.weight))
+        d["has_log"] = bool(l and (l.tags or l.notes or l.temperature or l.weight or l.sleep_hours is not None))
     return days
 
 
@@ -383,6 +390,7 @@ def insights(user: UserDep, db: SessionDep, today: TodayDep):
         if l.weight and l.day >= today - D(days=180)
     ]
     return {
+        "ratings": rating_summary(logs, today, PAIN_TAGS),
         "stats": eng.stats(),
         "flags": eng.flags(),
         "symptoms": symptom_patterns(eng, [(l.day, l.tags) for l in logs], LABELS),

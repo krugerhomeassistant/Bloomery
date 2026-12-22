@@ -1,3 +1,5 @@
+import { sleepFields, sleepHours } from '../sleep'
+import { DailyRatings } from '../components/DailyRatings'
 import { useEffect, useRef, useState } from 'react'
 import { isToday, parseISO } from 'date-fns'
 import { format, t } from '../i18n'
@@ -31,7 +33,7 @@ export default function LogDay() {
   const [tags, setTags] = useState<CustomTag[]>([])
   const [editing, setEditing] = useState(false)
   const [q, setQ] = useState('')
-  const [nums, setNums] = useState({ temperature: '', weight: '', water: '', sleep: '' })
+  const [nums, setNums] = useState({ temperature: '', weight: '', water: '', ...sleepFields() })
   const [saving, setSaving] = useState(false)
   const [err, setErr] = useState('')
   const F = user?.temp_unit === 'F',
@@ -50,7 +52,7 @@ export default function LogDay() {
     if (!logDay) {
       initial.current = ''
       setPrefs(defaults)
-      setNums({ temperature: '', weight: '', water: '', sleep: '' })
+      setNums({ temperature: '', weight: '', water: '', ...sleepFields() })
       return
     }
     Promise.all([
@@ -67,7 +69,7 @@ export default function LogDay() {
           temperature: l.temperature ? String(F ? cToF(l.temperature) : l.temperature) : '',
           weight: l.weight ? String(LBS ? +(l.weight * LB).toFixed(1) : l.weight) : '',
           water: l.water_ml != null ? String(l.water_ml) : '',
-          sleep: l.sleep_hours != null ? String(l.sleep_hours) : '',
+          ...sleepFields(l.sleep_hours),
         }
         setNums(values)
         savedBleeding.current = {
@@ -113,7 +115,8 @@ export default function LogDay() {
   }
   const toggle = (cat: string, id: string) => {
     if (!log) return
-    const cur = new Set(log.tags[cat] ?? [])
+    const tags = { ...log.tags }
+    const cur = new Set(tags[cat] ?? [])
     // Legacy spotting must survive an unrelated discharge selection.
     const legacy = cat === 'discharge' && cur.delete('spotting')
     // exclusive "none" style options
@@ -131,10 +134,21 @@ export default function LogDay() {
         if (id === a) cur.delete(b)
         if (id === b) cur.delete(a)
       }
+      // Resolve conflicts across display groups without changing legacy symptom IDs.
+      for (const group of catalog?.categories ?? []) {
+        const { normal, relatedSymptoms } = group
+        if (!normal || !relatedSymptoms) continue
+        if (cat === group.id && id === normal && tags.symptoms) {
+          tags.symptoms = tags.symptoms.filter(value => !relatedSymptoms.includes(value))
+        }
+        if (cat === 'symptoms' && relatedSymptoms.includes(id) && tags[group.id]) {
+          tags[group.id] = tags[group.id].filter(value => value !== normal)
+        }
+      }
       cur.add(id)
     }
     if (legacy) cur.add('spotting')
-    setLog({ ...log, tags: { ...log.tags, [cat]: [...cur] } })
+    setLog({ ...log, tags: { ...tags, [cat]: [...cur] } })
   }
 
   const groups = catalog ? groupsFor(catalog, tags, prefs.categoryOrder) : []
@@ -161,6 +175,9 @@ export default function LogDay() {
       />
     )
   }
+  const symptoms = groups.find(g => g.id === 'symptoms')
+  const regrouped = new Set(groups.flatMap(g => g.relatedSymptoms ?? []))
+  const symptomLabel = (item: Option) => item.id === 'insomnia' ? t('Trouble falling asleep') : item.label
   const favorites = prefs.favorites.flatMap((key) => {
     const [cat, id] = key.split(':')
     const group = groups.find((g) => g.id === cat)
@@ -170,10 +187,16 @@ export default function LogDay() {
 
   const apply = async (target: string | null = null) => {
     if (!log || !logDay || saving || log.day !== logDay) return
+    const sleep = sleepHours(nums, log.sleep_hours)
+    if (Number.isNaN(sleep)) {
+      setQ('')
+      setErr(t('Enter whole hours and minutes (0–59), up to 24 hours in total.'))
+      return
+    }
     setSaving(true)
     setErr('')
     const n = (v: string) => (v.trim() === '' ? null : Number(v.replace(',', '.')))
-    const t = n(nums.temperature),
+    const temp = n(nums.temperature),
       w = n(nums.weight)
     try {
       const r = await api<{ note?: string | null }>(`/api/logs/${logDay}?confirm_change=${confirmed}`, {
@@ -183,10 +206,10 @@ export default function LogDay() {
           flow: log.flow,
           tags: log.tags,
           notes: log.notes ?? '',
-          temperature: t == null ? null : F ? fToC(t) : t,
+          temperature: temp == null ? null : F ? fToC(temp) : temp,
           weight: w == null ? null : LBS ? +(w / LB).toFixed(2) : w,
           water_ml: n(nums.water),
-          sleep_hours: n(nums.sleep),
+          sleep_hours: sleep,
         },
       })
       bump()
@@ -271,10 +294,12 @@ export default function LogDay() {
                 {favorites}
               </Section>
             )}
+            <DailyRatings log={log} update={setLog} query={query} />
             {groups.map((group) => {
               const cat = group.id
               const hidden = prefs.hiddenCategories.includes(cat)
               const items = group.items.filter((i) => {
+                if (cat === 'symptoms' && regrouped.has(i.id)) return false
                 const active = selected(cat, i.id)
                 if (i.archived && !active) return false
                 if (query)
@@ -287,7 +312,14 @@ export default function LogDay() {
               })
               if (cat === 'custom' && editing)
                 return <TagEditor key={cat} tags={tags} onChange={setTags} close={() => setEditing(false)} />
-              if (!items.length && !(cat === 'custom' && !hidden && !query)) return null
+              const showDuration = cat === 'sleep' && (query
+                ? [group.title, t('Sleep (hours)'), t('Sleep (minutes)')].some(label => label.toLowerCase().includes(query))
+                : !hidden || !!nums.hours || !!nums.minutes)
+              const related = symptoms?.items.filter(i => group.relatedSymptoms?.includes(i.id) && (query
+                ? [group.title, i.label, symptomLabel(i)].some(label => label.toLowerCase().includes(query))
+                : selected('symptoms', i.id) || (!hidden && !prefs.hiddenCategories.includes('symptoms') &&
+                    !prefs.hiddenItems.includes('symptoms:' + i.id)))) ?? []
+              if (!showDuration && !related.length && !items.length && !(cat === 'custom' && !hidden && !query)) return null
               return (
                 <Section category={cat} key={cat} title={group.title} color={group.color}>
                   {cat === 'custom' && (
@@ -295,7 +327,20 @@ export default function LogDay() {
                       {t('Manage tags')}
                     </button>
                   )}
+                  {showDuration && (
+                    <div className="mb-2 grid w-full grid-cols-2 gap-3">
+                      {(['hours', 'minutes'] as const).map(field => (
+                        <label key={field} className="min-w-0 text-sm font-bold text-muted">
+                          {field === 'hours' ? t('Sleep (hours)') : t('Sleep (minutes)')}
+                          <input className="input mt-1 w-full" inputMode="numeric" name={'sleep-' + field}
+                            placeholder={field === 'hours' ? '0' : '00'} value={nums[field]}
+                            onChange={e => setNums({ ...nums, [field]: e.target.value })} />
+                        </label>
+                      ))}
+                    </div>
+                  )}
                   {items.map((i) => chip(group, i))}
+                  {symptoms && related.map(i => chip(symptoms, { ...i, label: symptomLabel(i), color: group.color }))}
                   {cat === 'spotting' &&
                     spotting &&
                     [
@@ -338,12 +383,6 @@ export default function LogDay() {
                   value={nums.water}
                   step="50"
                   onChange={(v) => setNums({ ...nums, water: v })}
-                />
-                <Num
-                  label={t('Sleep (hours)')}
-                  value={nums.sleep}
-                  step="0.5"
-                  onChange={(v) => setNums({ ...nums, sleep: v })}
                 />
                 <div>
                   <div className="mb-1 text-sm font-bold text-muted">{t('Notes')}</div>

@@ -107,6 +107,8 @@ def test_new_labels_round_trip(code):
         "unproductive",
         "vulvar_pain",
     }
+    for group in ("skin", "hair", "breasts", "bladder"):
+        expected.update(VALID[group])
     with language(code):
         for cat in catalog_json()["categories"]:
             if cat["id"] == "period_products":
@@ -171,3 +173,74 @@ def test_period_products_are_independent_of_bleeding(owner):
     assert owner.post("/api/import", json={"logs": saved, "replace": True}).is_success
     assert owner.get(LOG).json()["tags"] == {**tags, "activity": ["gym", "pilates", "strength_training"]}
     assert owner.get(overview).json() == before
+
+
+def test_sleep_duration(owner):
+    assert owner.put(LOG, json={"sleep_hours": None}).json()["deleted"]
+    for hours in (0, 7.5831, 455 / 60, 24):
+        assert owner.put(LOG, json={"sleep_hours": hours}).is_success
+        assert owner.get(LOG).json()["sleep_hours"] == hours
+        assert owner.get(f"/api/cycle/calendar?start={DAY}&end={DAY}&today={DAY}").json()[0]["has_log"]
+    for invalid in (-1, 24.01):
+        assert owner.put(LOG, json={"sleep_hours": invalid}).status_code == 422
+    assert owner.put(LOG, json={"sleep_hours": None}).json()["deleted"]
+
+
+def test_sleep_quality(owner):
+    tags = {"sleep": ["restless_sleep", "vivid_dreams", "woke_rested"], "symptoms": ["insomnia", "night_sweats"]}
+    assert owner.put(LOG, json={"sleep_hours": 455 / 60, "tags": tags}).is_success
+    assert owner.put(LOG, json={"tags": {"sleep": ["woke_rested", "woke_tired"]}}).status_code == 422
+    key = owner.post("/api/tokens/api").json()["token"]
+    bot = TestClient(app, headers={"Authorization": f"Bearer {key}"})
+    assert bot.post("/api/quick/log", json={"day": DAY, "tags": ["woke_tired"]}).status_code == 409
+    assert bot.post("/api/quick/log", json={"day": DAY, "tags": ["night_sweats", "insomnia"]}).is_success
+    export = owner.get("/api/export").json()
+    assert export["logs"][0]["tags"] == tags
+    assert owner.post("/api/import", json={**export, "replace": True}).is_success
+    assert owner.get(LOG).json()["sleep_hours"] == 455 / 60
+    assert owner.get(LOG).json()["tags"] == tags
+    top = owner.get(f"/api/insights?today={DAY}").json()["symptoms"]["top"]
+    assert {item["tag"]: item["count"] for item in top} == {f"{c}:{v}": 1 for c, vs in tags.items() for v in vs}
+    share = owner.post("/api/tokens/share").json()["token"]
+    ha = owner.post("/api/tokens/ha").json()["token"]
+    for url in (f"/api/share/{share}?today={DAY}", f"/api/ha/{ha}", f"/api/ha/{ha}/calendar.ics"):
+        res = owner.get(url)
+        assert res.is_success
+        assert all(key not in res.text for key in ["sleep_hours", *tags["sleep"], *tags["symptoms"]])
+
+
+def test_body_groups(owner):
+    tags = {
+        "symptoms": ["acne", "swollen_breasts", "tender_breasts"],
+        "skin": ["dry_skin", "itchy_skin"],
+        "breasts": ["heavy_breasts", "nipple_discharge"],
+        "hair": ["normal_hair"],
+        "bladder": ["burning_urination", "urinary_urgency", "urine_leakage"],
+    }
+    assert owner.put(LOG, json={"tags": tags}).is_success
+    bot = quick(owner)
+    for cat, normal in (("skin", "normal_skin"), ("breasts", "no_breast_symptoms")):
+        assert owner.put(LOG, json={"tags": {**tags, cat: [normal]}}).status_code == 422
+        assert bot.post("/api/quick/log", json={"day": DAY, "tags": [normal]}).status_code == 409
+    export = owner.get("/api/export").json()
+    assert owner.post("/api/import", json={**export, "replace": True}).is_success
+    assert owner.get(LOG).json()["tags"] == tags
+    share = owner.post("/api/tokens/share").json()["token"]
+    ha = owner.post("/api/tokens/ha").json()["token"]
+    for url in (f"/api/share/{share}?today={DAY}", f"/api/ha/{ha}", f"/api/ha/{ha}/calendar.ics"):
+        res = owner.get(url)
+        assert res.is_success
+        for cat, items in tags.items():
+            for item in items:
+                assert item not in res.text and LABELS[f"{cat}:{item}"] not in res.text
+
+
+def test_reused_symptoms_stay_in_their_original_category():
+    for cat, normal, symptoms in (
+        ("skin", "normal_skin", ["acne"]),
+        ("breasts", "no_breast_symptoms", ["swollen_breasts", "tender_breasts"]),
+    ):
+        for item in symptoms:
+            assert [key for key, items in VALID.items() if item in items] == ["symptoms"]
+            assert has_new_conflict({cat: [normal], "symptoms": [item]})
+            assert not has_new_conflict({"hair": ["normal_hair"], "symptoms": [item]})

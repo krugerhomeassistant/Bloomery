@@ -155,3 +155,73 @@ def test_import_preserves_logged_heavy_flow(client):
     assert client.post("/api/import/other", json={"content": csv}).is_success
     flows = [client.get(f"/api/logs/2026-03-0{i}").json()["flow"] for i in range(1, 5)]
     assert flows == ["heavy", "very_heavy", "very_heavy", "heavy"]
+
+
+def test_daily_ratings(client):
+    scales = ["energy", "pain_level", "hot_flash_level"]
+    path = "/api/logs/2026-03-30"
+    insights = "/api/insights?today=2026-03-30"
+    for key in scales:
+        for bad in [["-1"], ["5"], ["1", "2"], ["0", "0"], ["mild"]]:
+            assert client.put(path, json={"tags": {key: bad}}).status_code == 422
+    for level in range(5):
+        tags = {key: [str(level)] for key in scales}
+        assert client.put(path, json={"tags": tags}).is_success
+        assert client.get(path).json()["tags"] == tags
+        data = client.get(insights).json()
+        assert not data["symptoms"]["top"]
+        for key in scales:
+            counts = data["ratings"][key]
+            assert counts["missing"] == 29 and counts["unrated"] == 0
+            assert counts["levels"][level] == sum(counts["levels"]) == 1
+    export = client.get("/api/export").json()
+    assert client.put(path, json={"tags": {key: [] for key in scales}}).json()["deleted"]
+    assert client.get(path).json()["tags"] == {}
+    assert client.get(insights).json()["ratings"]["energy"]["missing"] == 30
+    assert client.post("/api/import", json=export).is_success
+    assert client.get(path).json()["tags"] == tags
+    export["logs"][0]["tags"]["energy"] = ["0", "1"]
+    assert client.post("/api/import", json=export).status_code == 422
+    assert client.get(path).json()["tags"] == tags
+
+
+def test_rating_history(client):
+    legacy = {"symptoms": ["hot_flashes", "cramps", "fatigue"]}
+    for day, tags in [
+        ("2026-02-28", legacy),
+        ("2026-03-01", legacy),
+        ("2026-03-02", {"pain_level": ["0"], "hot_flash_level": ["0"], "energy": ["0"]}),
+        ("2026-03-03", {"symptoms": ["pain_free"]}),
+        ("2026-03-04", {**legacy, "hot_flash_level": ["3"], "pain_level": ["2"]}),
+        ("2026-03-31", legacy),
+    ]:
+        assert client.put("/api/logs/" + day, json={"tags": tags}).is_success
+    ratings = client.get("/api/insights?today=2026-03-30").json()["ratings"]
+    assert ratings["pain_level"] == {"levels": [2, 0, 1, 0, 0], "unrated": 1, "missing": 26}
+    assert ratings["hot_flash_level"] == {"levels": [1, 0, 0, 1, 0], "unrated": 1, "missing": 27}
+    assert ratings["energy"] == {"levels": [1, 0, 0, 0, 0], "unrated": 2, "missing": 27}
+    assert client.get("/api/logs/2026-03-01").json()["tags"] == {"symptoms": sorted(legacy["symptoms"])}
+
+
+def test_rating_conflicts_and_privacy(client):
+    day = "2026-03-01"
+    path = "/api/logs/" + day
+    for tag, key, value in [
+        ("pain_free", "pain_level", "1"),
+        ("cramps", "pain_level", "0"),
+        ("hot_flashes", "hot_flash_level", "0"),
+        ("fine", "hot_flash_level", "4"),
+    ]:
+        assert client.put(path, json={"tags": {"symptoms": [tag], key: [value]}}).status_code == 422
+    tags = {"pain_level": ["0"], "energy": ["1"], "hot_flash_level": ["4"]}
+    assert client.put(path, json={"tags": tags}).is_success
+    key = client.post("/api/tokens/api").json()["token"]
+    bot = TestClient(app, headers={"Authorization": f"Bearer {key}"})
+    assert bot.post("/api/quick/log", json={"day": day, "tags": ["cramps"]}).status_code == 409
+    assert client.get(path).json()["tags"] == tags
+    share = client.post("/api/tokens/share").json()["token"]
+    ha = client.post("/api/tokens/ha").json()["token"]
+    for url in (f"/api/share/{share}?today={day}", f"/api/ha/{ha}", f"/api/ha/{ha}/calendar.ics"):
+        res = client.get(url)
+        assert res.is_success
+        assert all(f'"{key}"' not in res.text for key in tags)
