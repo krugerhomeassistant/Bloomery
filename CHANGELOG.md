@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+- Keep the selected day compact and open calendar symbols, daily details and the cycle ring key on demand.
+
 - Log skin, hair and scalp, breast and bladder symptoms separately. Existing acne and breast entries keep their history.
 
 - Enter sleep in hours and minutes, record how you woke up, restless sleep and vivid dreams. Sleep reuses existing insomnia and night sweat entries.

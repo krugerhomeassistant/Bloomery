@@ -48,7 +48,7 @@ export default function Today() {
     setConfirmStart(false)
     bump()
   }
-  const phase = PHASE[st?.phase ?? ''] ?? null
+  const phase = ov?.hormonal && !inPeriod ? null : PHASE[st?.phase ?? ''] ?? null
 
   return (
     <div className="px-4 pt-4">
@@ -87,7 +87,7 @@ export default function Today() {
         })}
       </div>
 
-      <CycleRing ov={ov} action={
+      <CycleRing ov={ov} phase={phase ? t(phase.name) : undefined} action={
         <button onClick={() => openLog(iso(new Date()))}
           className="btn min-h-12 w-full bg-pink-600 px-4 text-white shadow-md hover:bg-pink-700">
           <Plus aria-hidden="true" size={20} className="shrink-0" />
@@ -132,7 +132,7 @@ export default function Today() {
             <span className="text-xs text-muted">{t('of ~')}{ov?.predicted_cycle_length}</span>
           </div>
         )}
-        {ov?.next_period && (
+        {ov?.next_period && !ov.pregnancy && (
           <div className="card flex min-h-40 w-36 shrink-0 flex-col justify-between p-4">
             <span className="text-xs font-extrabold uppercase text-muted">{t('Next period')}</span>
             <span className="text-2xl font-black">{format(parseISO(ov.next_period), 'MMM d')}</span>
@@ -158,9 +158,9 @@ export default function Today() {
       {ov?.current_cycle && !ov.pregnancy && (
         <>
           <SectionTitle>{t('Current cycle')}</SectionTitle>
-          <div className="card grid grid-cols-3 divide-x divide-line p-4 text-center">
+          <div className={`card grid divide-x divide-line p-4 text-center ${ov.hormonal ? 'grid-cols-2' : 'grid-cols-3'}`}>
             <Stat label={t('Started')} value={format(parseISO(ov.current_cycle.start), 'MMM d')} />
-            <Stat label={t('Ovulation')} value={format(parseISO(ov.current_cycle.ovulation), 'MMM d')} tone="teal" />
+            {!ov.hormonal && <Stat label={t('Ovulation')} value={format(parseISO(ov.current_cycle.ovulation), 'MMM d')} tone="teal" />}
             <Stat label={t('Avg cycle')} value={`${ov.predicted_cycle_length}d`} />
           </div>
         </>

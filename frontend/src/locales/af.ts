@@ -1,6 +1,11 @@
 // Afrikaans. Keys are the exact English strings passed to t() / N_(); keep {placeholders} identical. `npm run i18n` lists any that are missing.
 // Native-speaker review welcome.
 export const STRINGS: Record<string, string> = {
+  "Legend": "Legenda",
+  "Logged day": "Gelogde dag",
+  "Cycle days": "Siklusdae",
+  "Load earlier months": "Laai vroeëre maande",
+  "Could not load the calendar. Try again.": "Kon nie die kalender laai nie. Probeer weer.",
   "Sleep (minutes)": "Slaap (minute)",
   "Enter whole hours and minutes (0\u201359), up to 24 hours in total.": "Vul hele ure en minute in (0–59), tot 24 uur in totaal.",
   "Trouble falling asleep": "Probleme om in te slaap",

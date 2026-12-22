@@ -1,4 +1,9 @@
 export const STRINGS: Record<string, string> = {
+  "Legend": "Legenda",
+  "Logged day": "Gelogde dag",
+  "Cycle days": "Cyclusdagen",
+  "Load earlier months": "Eerdere maanden laden",
+  "Could not load the calendar. Try again.": "Kalender kon niet worden geladen. Probeer het opnieuw.",
   "Sleep (minutes)": "Slapen (minuten)",
   "Enter whole hours and minutes (0\u201359), up to 24 hours in total.": "Vul uren en minuten in (0–59), max. 24 uur totaal.",
   "Trouble falling asleep": "Moeite met inslapen",

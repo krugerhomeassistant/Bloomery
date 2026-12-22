@@ -124,3 +124,5 @@ body {
     margin: 14mm;
   }
 }
+
+body:has(dialog:modal) { overflow: hidden; }

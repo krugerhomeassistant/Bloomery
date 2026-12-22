@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { differenceInCalendarDays, parseISO } from 'date-fns'
 
 import type { Overview } from '../api'
+import { InfoDialog } from './InfoDialog'
 import { t } from '../i18n'
 
 const THEMES: Record<string, { bg: string; fg: string; accent: string }> = {
@@ -14,7 +15,7 @@ const THEMES: Record<string, { bg: string; fg: string; accent: string }> = {
   empty: { bg: 'radial-gradient(circle at 30% 25%, var(--color-card) 0%, var(--color-pink-50) 55%, var(--color-pink-100) 100%)', fg: 'var(--color-ink)', accent: '#FF4A7D' },
 }
 
-export function CycleRing({ ov, children, action }: { ov: Overview | null; children?: ReactNode; action?: ReactNode }) {
+export function CycleRing({ ov, children, action, phase }: { ov: Overview | null; children?: ReactNode; action?: ReactNode; phase?: string }) {
   const st = ov?.status
   const theme = THEMES[st?.state ?? 'empty'] ?? THEMES.cycle
   const S = 320, C = S / 2, R = 150
@@ -66,6 +67,12 @@ export function CycleRing({ ov, children, action }: { ov: Overview | null; child
       </>
     )
   }
+  const details = (
+    <>
+      <div className={action ? 'grid gap-3 text-sm font-semibold' : 'flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs font-semibold'}>{legend}</div>
+      <p className={action ? 'mt-4 text-sm' : 'mt-1.5 text-[11px] leading-snug text-muted'}>{caption}</p>
+    </>
+  )
   return (
     <>
     <div className={`relative mx-auto aspect-square w-full ${action ? 'max-w-[280px]' : 'max-w-[320px]'}`}>
@@ -86,12 +93,21 @@ export function CycleRing({ ov, children, action }: { ov: Overview | null; child
       </div>
     </div>
     {action && <div className="mx-auto mt-2 max-w-[280px]">{action}</div>}
-    {legend && (
-      <div className="mx-auto mt-2 max-w-sm text-center">
-        <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs font-semibold">{legend}</div>
-        <p className="mt-1.5 text-[11px] leading-snug text-muted">{caption}</p>
+    {legend && (action ? (
+      <div className="mx-auto mt-1 flex max-w-[280px] flex-wrap items-center justify-center gap-x-3 text-sm [overflow-wrap:anywhere]">
+        {!preg && st?.cycle_day && (
+          <div className="mr-auto">
+            <div className="font-bold">{t('Cycle day {n}', { n: st.cycle_day })}</div>
+            {phase}
+          </div>
+        )}
+        <InfoDialog title={preg ? t('Pregnancy') : t('Cycle days')} className="min-h-11 font-bold underline underline-offset-4">
+          {details}
+        </InfoDialog>
       </div>
-    )}
+    ) : (
+      <div className="mx-auto mt-2 max-w-sm text-center">{details}</div>
+    ))}
     </>
   )
 }

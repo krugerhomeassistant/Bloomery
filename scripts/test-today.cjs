@@ -1,6 +1,7 @@
 // Run through test-language.sh with synthetic accounts and a fresh database.
 const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
+const checkInfo = require('./check-info.cjs')
 
 const actions = {
   de: ['Symptome eintragen', 'Periode eintragen'],
@@ -22,6 +23,11 @@ async function checkToday(browser, lang, [symptoms, period]) {
   })).ok())
   assert.ok((await api.put('/api/profile', { data: { onboarded: true } })).ok())
   const { today } = await (await api.get('/api/cycle/overview')).json()
+  if (lang === 'en') {
+    await page.goto('/')
+    await page.getByText(period, { exact: true }).waitFor()
+    assert.equal(await page.locator('[aria-haspopup="dialog"]').count(), 0)
+  }
   const day = new Date(Date.parse(today) - 19 * 86400000).toISOString().slice(0, 10)
   assert.ok((await api.post('/api/period/start', { data: { day } })).ok())
 
@@ -32,6 +38,7 @@ async function checkToday(browser, lang, [symptoms, period]) {
     await page.goto('/')
     await button(period).waitFor()
     await page.evaluate(() => document.fonts.ready)
+    await checkInfo(page, page.locator('[aria-haspopup="dialog"]'))
     const nav = await page.locator('nav').boundingBox()
     for (const name of [period, symptoms]) {
       const box = await button(name).boundingBox()
@@ -47,6 +54,36 @@ async function checkToday(browser, lang, [symptoms, period]) {
     await page.goto('/')
     await button(period).click()
     await page.getByRole('dialog').waitFor()
+  }
+  if (lang === 'en') {
+    await page.setViewportSize({ width: 320, height: 640 })
+    for (const length of [15, 90]) {
+      assert.ok((await api.put('/api/profile', { data: { cycle_length: length } })).ok())
+      await page.goto('/')
+      await button('Cycle days').waitFor()
+      await page.evaluate(() => { document.documentElement.style.fontSize = '125%' })
+      await checkInfo(page, button('Cycle days'))
+      const nav = await page.locator('nav').boundingBox()
+      for (const name of [period, symptoms]) {
+        const box = await button(name).boundingBox()
+        assert.ok(box.y + box.height <= nav.y, name + ' at 125%')
+      }
+    }
+    const method = value => api.put('/api/contraception', { data: { method: value } })
+    assert.ok((await method('implant')).ok())
+    await page.goto('/')
+    await button('Cycle days').click()
+    const dialog = page.getByRole('dialog')
+    assert.doesNotMatch(await dialog.innerText(), /Ovulation|Fertile window/)
+    await page.keyboard.press('Escape')
+    assert.equal(await page.getByText('Ovulation', { exact: true }).count(), 0)
+    assert.ok((await method('none')).ok())
+    assert.ok((await api.put('/api/life-stage', { data: { mode: 'pregnancy', lmp: day } })).ok())
+    await page.goto('/')
+    await button('Pregnancy').click()
+    assert.match(await dialog.innerText(), /40 weeks/)
+    assert.equal(await button('Cycle days').count(), 0)
+    assert.equal(await button(period).count(), 0)
   }
   await page.close()
   console.log('Today passed', lang)
