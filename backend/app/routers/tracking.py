@@ -13,7 +13,19 @@ from ..catalog import LABELS, PAIN_TAGS, VALID, catalog_json, has_new_conflict
 from ..cycles import symptom_heatmap, symptom_patterns
 from ..deps import SessionDep, TodayDep, UserDep, bc_config, build_engine
 from ..i18n import LANGS, _, language
-from ..models import BLEEDING, ChatMessage, CustomTag, DayLog, Flow, InsightCache, Setting, User, has_spotting, now
+from ..models import (
+    BLEEDING,
+    ChatMessage,
+    CustomTag,
+    DayLog,
+    Flow,
+    InsightCache,
+    Setting,
+    User,
+    has_saved_entry,
+    has_spotting,
+    now,
+)
 from ..ratings import LEVELS, RATINGS, rating_summary
 from .auth import public_user
 from .custom_tags import TagData, import_tags, owned
@@ -175,7 +187,7 @@ def _get_log(db, user: User, d: date) -> DayLog | None:
 
 
 def _is_empty(l: DayLog) -> bool:
-    return not (l.flow or l.tags or l.temperature or l.weight or l.water_ml or l.sleep_hours is not None or l.notes)
+    return not has_saved_entry(l)
 
 
 @router.get("/logs")

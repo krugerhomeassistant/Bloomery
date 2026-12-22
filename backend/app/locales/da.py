@@ -414,4 +414,12 @@ STRINGS: dict[str, str] = {
     "Pilates": "Pilates",
     "Strength training": "Styrketræning",
     "Tampon": "Tampon",
+    "Could not reach the notification service.": "Kunne ikke nå notifikationstjenesten.",
+    "Daily log reminder": "Påmindelse om daglig registrering",
+    "Notification delivery failed.": "Notifikationen blev ikke leveret.",
+    "The notification service rejected the request.": "Notifikationstjenesten afviste anmodningen.",
+    "You have a new update in Bloomery.": "Du har en ny opdatering i Bloomery.",
+    "You haven't logged today yet. Tap to open today's log.": "Du har ikke registreret i dag endnu. Tryk for at åbne dagens registrering.",
+    "Your device didn't accept the notification. Turn device notifications off and on again.": "Din enhed accepterede ikke notifikationen. Slå notifikationer fra og til igen på enheden.",
+    "Your device registration expired. Turn device notifications off and on again.": "Din enhedsregistrering er udløbet. Slå enhedsnotifikationer fra og til igen.",
 }

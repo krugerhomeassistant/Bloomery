@@ -414,4 +414,12 @@ STRINGS: dict[str, str] = {
     "{n} days": "{n} dagen",
     "{n} days to go": "nog {n} dagen",
     "{w}w {d}d": "{w}w {d}d",
+    "Could not reach the notification service.": "Kan de notificatiedienst niet bereiken.",
+    "Daily log reminder": "Daglogherinnering",
+    "Notification delivery failed.": "Notificatie versturen mislukt.",
+    "The notification service rejected the request.": "De notificatiedienst heeft het verzoek geweigerd.",
+    "You have a new update in Bloomery.": "Je hebt een nieuwe update in Bloomery.",
+    "You haven't logged today yet. Tap to open today's log.": "Je hebt vandaag nog niets gelogd. Tik om het daglogboek van vandaag te openen.",
+    "Your device didn't accept the notification. Turn device notifications off and on again.": "Je apparaat heeft de notificatie niet geaccepteerd. Zet appmeldingen uit en weer aan.",
+    "Your device registration expired. Turn device notifications off and on again.": "Je apparaatregistratie is verlopen. Zet appmeldingen uit en weer aan.",
 }

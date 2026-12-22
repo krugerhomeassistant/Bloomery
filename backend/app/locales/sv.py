@@ -414,4 +414,12 @@ STRINGS: dict[str, str] = {
     "{n} days": "{n} dagar",
     "{n} days to go": "{n} dagar kvar",
     "{w}w {d}d": "{w}v {d}d",
+    "Could not reach the notification service.": "Kunde inte nå aviseringstjänsten.",
+    "Daily log reminder": "Påminnelse om daglig loggning",
+    "Notification delivery failed.": "Aviseringen kunde inte levereras.",
+    "The notification service rejected the request.": "Aviseringstjänsten nekade förfrågan.",
+    "You have a new update in Bloomery.": "Du har en ny uppdatering i Bloomery.",
+    "You haven't logged today yet. Tap to open today's log.": "Du har inte loggat idag än. Tryck för att öppna dagens logg.",
+    "Your device didn't accept the notification. Turn device notifications off and on again.": "Enheten accepterade inte aviseringen. Stäng av och sätt på aviseringar igen.",
+    "Your device registration expired. Turn device notifications off and on again.": "Din enhetsregistrering har upphört. Stäng av och sätt på aviseringar igen.",
 }

@@ -6,7 +6,7 @@ import { SectionTitle, Sheet, Stepper } from '../components/ui'
 import { extractAppleHealth } from '../appleHealth'
 import ProfilePicture from '../components/ProfilePicture'
 import AiSettings from '../components/AiSettings'
-import NotifySettings from '../components/NotifySettings'
+import NotifySettings, { SUMMARY_LABELS, type NotifyStatus } from '../components/NotifySettings'
 import BackupSettings from '../components/BackupSettings'
 import Passkeys from '../components/Passkeys'
 import Automations from '../components/Automations'
@@ -40,6 +40,8 @@ export default function Profile({ locked }: { locked: boolean }) {
   const [bcOpen, setBcOpen] = useState(false)
   const [wordsOpen, setWordsOpen] = useState(false)
   const bc = useFetch<{ config: { method: string } }>('/api/contraception', [bcOpen]).data
+  const notifyCfg = useFetch<{ status?: NotifyStatus }>('/api/notifications', [notifyOpen]).data
+  const notifyLabel = notifyCfg?.status ? t(SUMMARY_LABELS[notifyCfg.status.summary]) : undefined
   const bcLabel = t(METHODS.find(([v]) => v === (bc?.config.method ?? 'none'))?.[1] ?? '').replace(/ \/ (not tracking|nie gevolg nie)/, '')
   // back from Google sign-in: /profile?backup=google-connected|google-failed opens the sheet with the result
   const [backupReturn] = useState(() => {
@@ -170,7 +172,7 @@ export default function Profile({ locked }: { locked: boolean }) {
 
       <SectionTitle>{t('Notifications')}</SectionTitle>
       <Group>
-        <Row icon={<Bell size={18} className="text-pink-500" />} label={t('Daily reminders & heads-ups')} onClick={() => setNotifyOpen(true)} />
+        <Row icon={<Bell size={18} className="text-pink-500" />} label={t('Daily reminders & heads-ups')} value={notifyLabel} onClick={() => setNotifyOpen(true)} />
       </Group>
       <NotifySettings open={notifyOpen} onClose={() => setNotifyOpen(false)} />
       <Words open={wordsOpen} onClose={() => setWordsOpen(false)} />

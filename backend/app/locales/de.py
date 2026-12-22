@@ -414,4 +414,12 @@ STRINGS: dict[str, str] = {
     "Pilates": "Pilates",
     "Strength training": "Krafttraining",
     "Tampon": "Tampon",
+    "Could not reach the notification service.": "Der Benachrichtigungsdienst ist nicht erreichbar.",
+    "Daily log reminder": "Erinnerung ans Tagesprotokoll",
+    "Notification delivery failed.": "Zustellung der Benachrichtigung fehlgeschlagen.",
+    "The notification service rejected the request.": "Der Benachrichtigungsdienst hat die Anfrage abgelehnt.",
+    "You have a new update in Bloomery.": "Du hast ein neues Update in Bloomery.",
+    "You haven't logged today yet. Tap to open today's log.": "Du hast heute noch nichts eingetragen. Tippe, um das heutige Protokoll zu öffnen.",
+    "Your device didn't accept the notification. Turn device notifications off and on again.": "Dein Gerät hat die Benachrichtigung abgelehnt. Schalte die Gerätebenachrichtigungen aus und wieder ein.",
+    "Your device registration expired. Turn device notifications off and on again.": "Deine Geräte-Registrierung ist abgelaufen. Schalte die Gerätebenachrichtigungen aus und wieder ein.",
 }

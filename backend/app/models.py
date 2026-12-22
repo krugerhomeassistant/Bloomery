@@ -64,6 +64,20 @@ def has_spotting(log) -> bool:
     return log.flow == "spotting" or "spotting" in log.tags.get("discharge", [])
 
 
+def has_saved_entry(log: DayLog | None) -> bool:
+    if log is None:
+        return False
+    return bool(
+        log.flow
+        or any(bool(v) for v in (log.tags or {}).values())
+        or log.temperature is not None
+        or log.weight is not None
+        or log.water_ml is not None
+        or log.sleep_hours is not None
+        or (log.notes or "").strip()
+    )
+
+
 class ChatMessage(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="user.id", index=True, ondelete="CASCADE")

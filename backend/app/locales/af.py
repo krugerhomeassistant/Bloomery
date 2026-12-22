@@ -449,4 +449,12 @@ STRINGS: dict[str, str] = {
     "Pilates": "Pilates",
     "Strength training": "Kragoefeninge",
     "Tampon": "Tampon",
+    "Could not reach the notification service.": "Kon nie die kennisgewingdiens bereik nie.",
+    "Daily log reminder": "Daaglikse dagboekherinnering",
+    "Notification delivery failed.": "Kennisgewing aflewering het misluk.",
+    "The notification service rejected the request.": "Die kennisgewingdiens het die versoek geweier.",
+    "You have a new update in Bloomery.": "Jy het 'n nuwe opdatering in Bloomery.",
+    "You haven't logged today yet. Tap to open today's log.": "Jy het nog nie vandag gelog nie. Tik om vandag se dagboek oop te maak.",
+    "Your device didn't accept the notification. Turn device notifications off and on again.": "Jou toestel het die kennisgewing nie aanvaar nie. Skakel toestelkennisgewings af en weer aan.",
+    "Your device registration expired. Turn device notifications off and on again.": "Jou toestelregistrasie het verval. Skakel toestelkennisgewings af en weer aan.",
 }

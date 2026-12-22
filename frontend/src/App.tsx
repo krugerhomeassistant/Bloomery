@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BrowserRouter, NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import { BarChart3, CalendarDays, Flower2, Sparkles, User as UserIcon, X } from 'lucide-react'
-import { api, type User } from './api'
+import { api, todayIso, type User } from './api'
 import { idleTooLong, markActive, useApp } from './state'
 import { Spinner } from './components/ui'
 import Auth from './pages/Auth'
@@ -25,11 +25,27 @@ const TABS = [
 ]
 
 export default function App() {
-  const { user, setUser, toast, notify } = useApp()
+  const { user, setUser, toast, notify, openLog } = useApp()
   const [ready, setReady] = useState(false)
   const [locked, setLocked] = useState(idleTooLong)  // only matters when user.pin_set
+  const [pendingLogDay, setPendingLogDay] = useState<string | null>(() => {
+    const day = new URLSearchParams(location.search).get('log')
+    if (day && /^\d{4}-\d{2}-\d{2}$/.test(day)) {
+      const next = new URL(location.href)
+      next.searchParams.delete('log')
+      history.replaceState(null, '', next.pathname + next.search + next.hash)
+      return day
+    }
+    return null
+  })
 
   useEffect(() => { if (ready && !user?.pin_set) setLocked(false) }, [ready, user])  // fresh password login = unlocked
+  useEffect(() => {
+    if (!ready || !user?.onboarded || (user.pin_set && locked) || !pendingLogDay) return
+    const day = pendingLogDay
+    setPendingLogDay(null)
+    if (day <= todayIso()) openLog(day)
+  }, [ready, user, locked, pendingLogDay, openLog])
   useEffect(() => {
     // lock only after being away longer than the chosen time (backgrounded or closed)
     const onVis = () => (document.hidden ? markActive() : idleTooLong() && setLocked(true))
