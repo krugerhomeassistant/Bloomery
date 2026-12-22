@@ -8,7 +8,7 @@ Browser/PWA ──HTTP──▶ bloomery container :8000 (host :8420)
                         ├─ SQLite  /data/bloomery.db (WAL)
                         └─ httpx ──▶ LLM: ollama:11434/v1 | OpenAI-compat | api.anthropic.com
 ```
-Single image, multi-stage: `node:24-alpine` (build SPA) → `python:3.13-slim` (runtime). `entrypoint.sh` starts as root, chowns `$BLOOMERY_DATA_DIR`, drops to uid 10001 via `setpriv`. 1 uvicorn worker, access log off. Footprint: ~60 MiB RAM idle, image 274 MB.
+Single image, multi-stage: `node:26-alpine` (build SPA) → `python:3.14-slim` (runtime). `entrypoint.sh` starts as root, chowns `$BLOOMERY_DATA_DIR`, drops to uid 10001 via `setpriv`. 1 uvicorn worker, access log off. Footprint: ~60 MiB RAM idle, image 274 MB.
 
 Deploy targets: `docker-compose.yml` (generic, builds locally, optional Ollama profile) · `docker-compose.zimaos.yml` (prebuilt image, `/DATA/AppData/bloomery`, `mem_limit: 256m`, `x-casaos` metadata).
 
@@ -24,7 +24,7 @@ Deploy targets: `docker-compose.yml` (generic, builds locally, optional Ollama p
 |---|---|
 | `config.py` | `Settings` (env `BLOOMERY_*`), secret auto-gen, provider defaults |
 | `db.py` | engine, WAL + FK pragmas, `create_all` |
-| `models.py` | `User`, `DayLog`, `ChatMessage`, `InsightCache` |
+| `models.py` | `User`, `CustomTag`, `DayLog`, `ChatMessage`, `InsightCache`, `Setting` |
 | `cycles.py` | **pure** cycle engine (`Engine`), thermal-shift detection, symptom patterns |
 | `catalog.py` | tag catalog (single source of truth, served to UI) |
 | `ai.py` | provider abstraction, context builder, prompts, rule fallback |
@@ -36,10 +36,11 @@ Deploy targets: `docker-compose.yml` (generic, builds locally, optional Ollama p
 
 ## DB schema (SQLite)
 - **user**: id, username (unique, lowercased), password_hash (argon2id), display_name, created_at, onboarded, cycle_length=28, period_length=5, luteal_length=14, goal(track|conceive|avoid), birth_year?, temp_unit(C|F), weight_unit(kg|lb)
-- **daylog**: id, user_id→user (CASCADE), day (DATE), UNIQUE(user_id, day), flow(null|spotting|light|medium|heavy), tags JSON `{category:[ids]}`, temperature °C, weight kg, water_ml, sleep_hours, notes, updated_at
+- **customtag** stores the owning user, a UUID, name, normalised name key, colour, icon, archive flag and creation time. Active names are unique within each account. Archiving clears the name key and preserves references in earlier logs. The existing `create_all` step creates this table on startup.
+- **daylog**: id, user_id→user (CASCADE), day (DATE), UNIQUE(user_id, day), flow(null|spotting|light|medium|heavy|very_heavy), tags JSON `{category:[ids]}`, temperature °C, weight kg, water_ml, sleep_hours, notes, updated_at
 - **chatmessage**: id, user_id, role(user|assistant), content, created_at
 - **setting**: key (PK), value — server-wide; `ai_provider|ai_base_url|ai_model|ai_api_key` (plaintext; DB file is the trust boundary)
-- `setting` also holds `notify:<uid>` JSON per user (notification config).
+- Per-user settings include notification preferences (`notify:<uid>`), execution state (`notify_state:<uid>`) and optional cropped profile pixels (`picture:<uid>`).
 - `setting` token keys: `share:<token>`/`shareof:<uid>` (partner page), `ha:<token>`/`haof:<uid>` (HA JSON + ICS), `recap:<uid>:<start>`, `lognote:<uid>`, `pin:<uid>` (argon2 hash), `mode:<uid>` JSON {mode, lmp}, `backup` JSON (schedule, passphrase, Google tokens), `passkeys:<uid>` (WebAuthn credentials), `push:<uid>` (push subscriptions), `vapid` (server push key, PEM), `bc:<uid>` (birth control), `api:<token>` (quick-log key). All removed on account delete. One active token per kind per user.
 - **insightcache**: id, user_id, day, content — UNIQUE(user_id, day)
 
@@ -52,9 +53,9 @@ Migrations: none yet (`create_all` only). Adding columns requires Alembic or man
 1. Dates are **client-local calendar dates**; every cycle endpoint takes `?today=YYYY-MM-DD` (frontend always sends it). Server never uses UTC "now" for cycle math.
 2. Units stored canonical: temperature °C, weight kg. Conversion only in UI.
 3. `cycles.py` is side-effect free; all prediction logic lives there and is unit-tested.
-4. Spotting never starts/extends a period; only light/medium/heavy = bleeding.
+4. Spotting never starts/extends a period; only light/medium/heavy/very_heavy = bleeding.
 5. A DayLog with no data is deleted, not stored empty.
-6. Tag ids validated against `catalog.VALID`; renaming an id orphans old data → only add, never rename.
+6. Preserve existing catalog IDs. Validate built-in choices against the catalog and custom IDs against the current account. Daily ratings use their own five-level scale.
 9. AI config precedence: env `BLOOMERY_AI_*` < `setting` table < per-call override (Test button). Changing provider never reuses the previous provider's url/model/key. Admin = lowest user id. API key never returned (only `has_key` + last 4).
 7. LLM receives only a compact JSON summary (≤60 days logs + stats); never credentials/usernames.
 8. `/api/*` never falls through to SPA (404 instead).
@@ -72,6 +73,6 @@ Design tokens in `index.css` `@theme` (pink-500 #FF4A7D primary, teal-400/500 fe
 Single version across `backend/app/__init__.py` (VERSION, served at /api/health), integration `manifest.json`, `frontend/package*.json`; set by `scripts/bump.py`, enforced by the release job.
 
 ## i18n
-`frontend/src/i18n.ts` (t, N_, plural, locale-aware date-fns `format`, `setLang`), `frontend/src/locales/af.ts`, `frontend/i18n-check.mjs`; `state.tsx` holds `lang`/`changeLang` and keys the tree by lang; catalog fetched as `/api/catalog?lang=`. Backend `app/i18n.py` (ContextVar LANG). HA `translations/af.json`.
+`backend/app/locales/languages.json` supplies shared language metadata. The frontend loads `frontend/src/locales/<lang>.ts` on demand, and `state.tsx` requests `/api/catalog?lang=` when the language changes. The backend uses a context variable in `app/i18n.py`. Home Assistant reads `translations/<lang>.json`.
 
 `WORDS` ContextVar + `swap()` in `app/i18n.py` (set by `use_user()` in deps/quick/share, and `language(lang, words)` in notify); frontend `setWords/swap` in `i18n.ts`, `components/Words.tsx`; `state.tsx` re-keys the tree when words change.

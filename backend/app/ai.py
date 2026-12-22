@@ -15,13 +15,14 @@ import httpx
 from sqlalchemy.exc import OperationalError
 from sqlmodel import Session, select
 
-from .catalog import LABELS
+from .catalog import BODY_GROUPS, LABELS
 from .config import get_settings
 from .cycles import Engine
 from .db import get_engine
 from .feed import forecasts
 from .i18n import LANG, LANGS, N_, WORDS, _
 from .models import Setting
+from .ratings import RATINGS
 
 SYSTEM = """You are Bloomery, a warm, knowledgeable menstrual-health companion inside a private, self-hosted period tracker.
 Style: friendly, concise, plain language, second person. Use short paragraphs or brief bullet lists. No markdown headings.
@@ -243,7 +244,12 @@ def build_context(engine: Engine, logs: list, user) -> str:
         row = {"d": l.day.isoformat(), "cd": info["cycle_day"], "ph": info["phase"]}
         if l.flow:
             row["flow"] = l.flow
-        tags = [LABELS.get(f"{c}:{v}", v) for c, vs in (l.tags or {}).items() for v in vs]
+        tags = [
+            LABELS.get(f"{c}:{v}", v)
+            for c, vs in (l.tags or {}).items()
+            if c not in {"spotting", "custom", "sleep", *BODY_GROUPS, *RATINGS}
+            for v in vs
+        ]
         if tags:
             row["tags"] = tags
         for k in ("temperature", "weight", "sleep_hours", "water_ml"):
@@ -317,7 +323,12 @@ def recap_context(engine: Engine, logs: list, seg) -> str:
             row = {"cd": (l.day - seg.start).days + 1, "ph": engine.day_info(l.day)["phase"]}
             if l.flow:
                 row["flow"] = l.flow
-            tags = [LABELS.get(f"{c}:{v}", v) for c, vs in (l.tags or {}).items() for v in vs]
+            tags = [
+                LABELS.get(f"{c}:{v}", v)
+                for c, vs in (l.tags or {}).items()
+                if c not in {"spotting", "custom", "sleep", *BODY_GROUPS, *RATINGS}
+                for v in vs
+            ]
             if tags:
                 row["tags"] = tags
             if l.temperature:

@@ -27,5 +27,5 @@ export default defineConfig({
       workbox: { navigateFallbackDenylist: [/^\/api/], runtimeCaching: [], importScripts: ['push-sw.js'] },
     }),
   ],
-  server: { proxy: { '/api': 'http://localhost:8000' } },
+  server: { fs: { allow: ['.', '../backend/app/locales/languages.json'] }, proxy: { '/api': 'http://localhost:8000' } },
 })

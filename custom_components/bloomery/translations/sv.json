@@ -1,0 +1,218 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Anslut Bloomery",
+        "description": "Öppna **Profil → Home Assistant & kalender** i Bloomery, tryck på **Skapa feed** och klistra in integrerings-URL:en här.",
+        "data": {
+          "url": "Integrerings-URL"
+        },
+        "data_description": {
+          "url": "Ser ut som http://your-server:8420/api/ha/…"
+        }
+      },
+      "reconfigure": {
+        "title": "Uppdatera Bloomery-länk",
+        "description": "Klistra in den nya integrerings-URL:en från Bloomery (behövs efter att du har tryckt på **Ny token**).",
+        "data": {
+          "url": "Integrerings-URL"
+        },
+        "data_description": {
+          "url": "Ser ut som http://your-server:8420/api/ha/…"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Bloomery-länk ändrad",
+        "description": "Integrerings-URL:en fungerar inte längre (den inaktiverades eller en ny token skapades). Klistra in den aktuella URL:en från Bloomery → Profil → Home Assistant & kalender.",
+        "data": {
+          "url": "Integrerings-URL"
+        },
+        "data_description": {
+          "url": "Ser ut som http://your-server:8420/api/ha/…"
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Det ser inte ut som en Bloomery-integrerings-URL (…/api/ha/TOKEN).",
+      "invalid_token": "Denna länk är inte längre aktiv. Skapa en ny i Bloomery.",
+      "cannot_connect": "Kan inte nå Bloomery på den adressen från Home Assistant."
+    },
+    "abort": {
+      "already_configured": "Detta Bloomery-konto är redan konfigurerat.",
+      "reconfigure_successful": "Länk uppdaterad.",
+      "unique_id_mismatch": "Den länken tillhör ett annat Bloomery-konto.",
+      "reauth_successful": "Länk uppdaterad."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Status"
+      },
+      "cycle_day": {
+        "name": "Cykeldag"
+      },
+      "phase": {
+        "name": "Fas",
+        "state": {
+          "menstrual": "Mens",
+          "follicular": "Follikelfas",
+          "fertile": "Fertilt fönster",
+          "ovulation": "Ägglossning",
+          "luteal": "Lutealfas"
+        }
+      },
+      "days_until_period": {
+        "name": "Dagar till mens"
+      },
+      "next_period": {
+        "name": "Nästa mens"
+      },
+      "ovulation": {
+        "name": "Ägglossning"
+      },
+      "pregnancy_chance": {
+        "name": "Chans att bli gravid",
+        "state": {
+          "low": "Låg",
+          "medium": "Medel",
+          "high": "Hög"
+        }
+      },
+      "life_stage": {
+        "name": "Livsfas",
+        "state": {
+          "cycle": "Cykel",
+          "pregnancy": "Graviditet",
+          "perimenopause": "Perimenopaus"
+        }
+      },
+      "pregnancy_week": {
+        "name": "Graviditetsvecka"
+      },
+      "due_date": {
+        "name": "Beräknad förlossning"
+      },
+      "cycle_length": {
+        "name": "Cykellängd"
+      },
+      "period_length": {
+        "name": "Menslängd"
+      }
+    },
+    "binary_sensor": {
+      "period": {
+        "name": "Mens"
+      },
+      "fertile_window": {
+        "name": "Fertilt fönster"
+      }
+    },
+    "calendar": {
+      "periods": {
+        "name": "Menstruationer"
+      },
+      "fertile_windows": {
+        "name": "Fertila fönster"
+      },
+      "ovulation_days": {
+        "name": "Ägglossning"
+      }
+    }
+  },
+  "exceptions": {
+    "feed_revoked": {
+      "message": "Bloomery-integrerings-URL:en är inte längre aktiv. Skapa en ny i Bloomery och uppdatera integrationen."
+    },
+    "cannot_connect": {
+      "message": "Kan inte nå Bloomery: {error}"
+    },
+    "entry_not_loaded": {
+      "message": "Den Bloomery-posten är inte laddad."
+    },
+    "no_api_key": {
+      "message": "Lägg till din Bloomery API-nyckel i integrationens alternativ (Konfigurera) för att logga från Home Assistant."
+    },
+    "invalid_api_key": {
+      "message": "Bloomery avvisade API-nyckeln. Skapa en ny i Bloomery och uppdatera integrationens alternativ."
+    },
+    "rejected": {
+      "message": "Bloomery kunde inte logga det: {error}"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Loggning från Home Assistant",
+        "description": "Klistra in API-nyckeln från Bloomery → Profil → Genvägar & automatiseringar för att använda *Logga mensstart* och *Logga*. Lämna tomt för att stänga av åtgärderna.",
+        "data": {
+          "api_key": "API-nyckel"
+        },
+        "data_description": {
+          "api_key": "Låter Home Assistant lägga till loggar i Bloomery. Den kan inte läsa eller radera något."
+        }
+      }
+    },
+    "error": {
+      "invalid_api_key": "Bloomery godkände inte den API-nyckeln.",
+      "cannot_connect": "Kan inte nå Bloomery på den adressen från Home Assistant."
+    }
+  },
+  "services": {
+    "log_period_start": {
+      "name": "Logga mensstart",
+      "description": "Markerar starten på en mens (och de förväntade kommande dagarna), som att trycka på Logga mens i appen.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Bloomery-konto",
+          "description": "Vilket Bloomery-konto som ska loggas till."
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Dag att logga för. Standard är idag."
+        }
+      }
+    },
+    "log": {
+      "name": "Logga",
+      "description": "Lägger till symptom, humör och andra poster på en dag utan att ta bort något som redan loggats.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Bloomery-konto",
+          "description": "Vilket Bloomery-konto som ska loggas till."
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Dag att logga för. Standard är idag."
+        },
+        "items": {
+          "name": "Poster",
+          "description": "Symptom, humör med mera per namn eller id, t.ex. kramper, Huvudvärk eller mood:sad."
+        },
+        "flow": {
+          "name": "Blödningsstyrka",
+          "description": "Blödning den dagen."
+        },
+        "temperature": {
+          "name": "Temperatur",
+          "description": "Morgontemperatur i °C: basal (termometer) eller handled/hud (t.ex. Apple Watch). Använd en källa per cykel."
+        },
+        "note": {
+          "name": "Anteckning",
+          "description": "Text som läggs till dagens anteckningar."
+        }
+      }
+    }
+  },
+  "selector": {
+    "flow": {
+      "options": {
+        "spotting": "Stänkblödning",
+        "light": "Lätt",
+        "medium": "Medel",
+        "heavy": "Kraftig",
+        "very_heavy": "Mycket kraftig"
+      }
+    }
+  }
+}

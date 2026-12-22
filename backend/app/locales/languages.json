@@ -1,0 +1,65 @@
+{
+  "en": {
+    "name": "English",
+    "locale": "en-US",
+    "singularCounts": [1],
+    "direction": "ltr",
+    "daySuffix": "",
+    "months": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+    "weekdays": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+  },
+  "af": {
+    "name": "Afrikaans",
+    "locale": "af-ZA",
+    "singularCounts": [1],
+    "direction": "ltr",
+    "daySuffix": "",
+    "months": ["Jan", "Feb", "Mrt", "Apr", "Mei", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Des"],
+    "weekdays": ["Ma", "Di", "Wo", "Do", "Vr", "Sa", "So"]
+  },
+  "de": {
+    "name": "Deutsch",
+    "locale": "de-DE",
+    "singularCounts": [1],
+    "direction": "ltr",
+    "daySuffix": ".",
+    "months": ["Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sept.", "Okt.", "Nov.", "Dez."],
+    "weekdays": ["Mo.", "Di.", "Mi.", "Do.", "Fr.", "Sa.", "So."]
+  },
+  "da": {
+    "name": "Dansk",
+    "locale": "da-DK",
+    "direction": "ltr",
+    "singularCounts": [1],
+    "daySuffix": ".",
+    "months": ["jan.", "feb.", "mar.", "apr.", "maj", "jun.", "jul.", "aug.", "sep.", "okt.", "nov.", "dec."],
+    "weekdays": ["man.", "tirs.", "ons.", "tors.", "fre.", "lør.", "søn."]
+  },
+  "nl": {
+    "name": "Nederlands",
+    "locale": "nl-NL",
+    "direction": "ltr",
+    "singularCounts": [1],
+    "daySuffix": "",
+    "months": ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"],
+    "weekdays": ["ma", "di", "wo", "do", "vr", "za", "zo"]
+  },
+  "hu": {
+    "name": "Magyar",
+    "locale": "hu-HU",
+    "direction": "ltr",
+    "singularCounts": [1],
+    "daySuffix": ".",
+    "months": ["jan.", "febr.", "márc.", "ápr.", "máj.", "jún.", "júl.", "aug.", "szept.", "okt.", "nov.", "dec."],
+    "weekdays": ["H", "K", "Sze", "Cs", "P", "Szo", "V"]
+  },
+  "sv": {
+    "name": "Svenska",
+    "locale": "sv-SE",
+    "direction": "ltr",
+    "singularCounts": [1],
+    "daySuffix": "",
+    "months": ["jan.", "feb.", "mars", "apr.", "maj", "juni", "juli", "aug.", "sep.", "okt.", "nov.", "dec."],
+    "weekdays": ["mån", "tis", "ons", "tors", "fre", "lör", "sön"]
+  }
+}

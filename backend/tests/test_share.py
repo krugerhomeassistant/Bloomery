@@ -12,11 +12,14 @@ def test_partner_share_link():
         owner.put("/api/logs/2026-02-02", json={"tags": {"sex": ["unprotected"], "mood": ["sad"]}, "notes": "private"})
         assert owner.get("/api/tokens/share").json() == {"token": None}
         token = owner.post("/api/tokens/share").json()["token"]
+        original = owner.get("/api/auth/me").json()["display_name"]
+        assert owner.put("/api/profile", json={"display_name": "Alex"}).is_success
         assert owner.get("/api/tokens/share").json()["token"] == token
 
     with TestClient(app) as partner:  # no login
         v = partner.get(f"/api/share/{token}?today=2026-02-02")
         assert v.status_code == 200
+        assert v.json()["name"] == "Alex"
         body = v.text
         assert v.json()["status"]["state"] == "period" and v.json()["tip"] and len(v.json()["days"]) == 35
         for secret in ("unprotected", "sad", "private", "supersecret", "password"):
@@ -25,6 +28,7 @@ def test_partner_share_link():
 
     with TestClient(app) as owner:
         owner.post("/api/auth/login", json={"username": "ana", "password": "supersecret"})
+        assert owner.put("/api/profile", json={"display_name": original}).is_success
         new = owner.post("/api/tokens/share").json()["token"]  # regenerate → old link dies
         assert owner.get(f"/api/share/{token}").status_code == 404
         owner.delete("/api/tokens/share")

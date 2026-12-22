@@ -11,7 +11,7 @@ from . import VERSION, backup
 from .config import get_settings
 from .db import init_db
 from .notify import scheduler
-from .routers import assistant, auth, backups, notifications, passkeys, quick, share, tracking
+from .routers import assistant, auth, backups, custom_tags, notifications, passkeys, picture, quick, share, tracking
 
 
 @asynccontextmanager
@@ -51,6 +51,8 @@ def create_app() -> FastAPI:
     for r in (
         auth.router,
         tracking.router,
+        picture.router,
+        custom_tags.router,
         assistant.router,
         notifications.router,
         share.router,

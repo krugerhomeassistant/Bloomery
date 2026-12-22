@@ -1,16 +1,18 @@
+import { RatingSummary, type Ratings } from '../components/DailyRatings'
 import { differenceInCalendarDays, parseISO } from 'date-fns'
-import { format, N_, t } from '../i18n'
+import { format, formatNumber, N_, t } from '../i18n'
 import { AlertCircle, FileText } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { Overview } from '../api'
 import { useApp, useFetch } from '../state'
 import { LineChart, SectionTitle, Spinner } from '../components/ui'
 import RecapSheet from '../components/RecapSheet'
-import { CycleTrend, SymptomMap, type Heatmap } from '../components/InsightCharts'
+import { CycleTrend, SymptomMap, regularityLabel, type Heatmap } from '../components/InsightCharts'
 import { useState } from 'react'
 
 type Hist = { start: string; length: number | null; days_so_far: number | null; period_length: number; ovulation: string; ovulation_confirmed: boolean }
 type Data = {
+  ratings: Ratings
   stats: { cycles_tracked: number; avg_cycle_length: number | null; avg_period_length: number | null; min_cycle: number | null; max_cycle: number | null; regularity: string; history: Hist[] }
   flags: { level: string; title: string; text: string }[]
   symptoms: { patterns: { tag: string; label: string; phase: string; count: number; share: number }[]; top: { tag: string; label: string; count: number }[] }
@@ -44,10 +46,11 @@ export default function Insights() {
       <div className="mt-4 grid grid-cols-2 gap-3">
         <Tile label={t('Average cycle')} value={stats.avg_cycle_length ?? ov.predicted_cycle_length} unit={t('days')} sub={stats.avg_cycle_length ? t('{a}–{b} day range', { a: stats.min_cycle, b: stats.max_cycle }) : t('from your settings')} />
         <Tile label={t('Average period')} value={stats.avg_period_length ?? ov.predicted_period_length} unit={t('days')} sub={stats.avg_period_length ? t('from history') : t('from your settings')} />
-        <Tile label={t('Cycle regularity')} value={stats.regularity === 'unknown' ? '—' : t(stats.regularity)} sub={stats.regularity === 'unknown' ? t('Needs 3+ cycles') : t('{n} cycles tracked', { n: stats.cycles_tracked })} small />
+        <Tile label={t('Cycle regularity')} value={regularityLabel(stats.regularity)} sub={stats.regularity === 'unknown' ? t('Needs 3+ cycles') : t('{n} cycles tracked', { n: stats.cycles_tracked })} small />
         <Tile label={t('Luteal phase')} value={ov.luteal_length} unit={t('days')} sub={t('used for ovulation')} />
       </div>
 
+      {data.ratings && <RatingSummary ratings={data.ratings} />}
       {data.flags.length > 0 && (
         <>
           <SectionTitle>{t('Health check')}</SectionTitle>
@@ -140,7 +143,7 @@ function Tile({ label, value, unit, sub, small }: { label: string; value: string
     <div className="card p-4">
       <div className="text-xs font-extrabold uppercase text-muted">{label}</div>
       <div className={`mt-1 font-black capitalize text-pink-500 ${small ? 'text-xl leading-8' : 'text-3xl'}`}>
-        {value}{unit && <span className="ml-1 text-base text-muted">{unit}</span>}
+        {typeof value === 'number' ? formatNumber(value) : value}{unit && <span className="ml-1 text-base text-muted">{unit}</span>}
       </div>
       <div className="text-xs text-muted">{sub}</div>
     </div>

@@ -79,7 +79,7 @@ Need the API key option. Both return what was logged (use `response_variable` in
 | Action | Fields |
 |---|---|
 | `bloomery.log_period_start` | `config_entry_id`, optional `date` (default today). Marks the period start and the expected next few days, like **Log period** in the app. |
-| `bloomery.log` | `config_entry_id`, optional `items` (symptoms, moods etc. by name or id, e.g. `cramps`, `Headache`, `mood:sad`), `flow` (spotting/light/medium/heavy), `temperature` (°C), `note`, `date`. Adds to the day; never removes what's already logged. |
+| `bloomery.log` | `config_entry_id`, optional `items` (symptoms, moods etc. by name or id, e.g. `cramps`, `Headache`, `mood:sad`), `flow` (spotting/light/medium/heavy/very_heavy), `temperature` (°C), `note`, `date`. Adds to the day; never removes what's already logged. |
 
 Unknown item names fail with a message listing them; every loggable item is in Bloomery's `/api/quick/catalog`.
 

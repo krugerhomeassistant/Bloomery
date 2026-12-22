@@ -10,6 +10,7 @@ import base64
 import json
 import logging
 import time
+from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -24,6 +25,14 @@ from .models import Setting
 
 log = logging.getLogger("bloomery.push")
 CONTACT = "https://github.com"  # VAPID "sub" fallback; normally the Bloomery address the device subscribed from
+
+
+@dataclass
+class PushResult:
+    accepted: int = 0
+    failed: int = 0
+    expired: int = 0
+    error_code: str | None = None
 
 
 def _b64(b: bytes) -> str:
@@ -75,14 +84,17 @@ def encrypt(payload: bytes, sub: dict[str, Any]) -> bytes:
     )
 
 
-async def send(db: Session, uid: int, title: str, body: str, url: str = "/") -> int:
-    """Push to every device of a user. Drops subscriptions the push service says are gone. Returns deliveries."""
+async def send_detailed(
+    db: Session, uid: int, title: str, body: str, url: str = "/", tag: str = "bloomery-daily"
+) -> PushResult:
+    """Push to every device of a user. Drops subscriptions the push service says are gone."""
+    result = PushResult()
     subs = subscriptions(db, uid)
     if not subs:
-        return 0
+        return result
     v = vapid(db)
-    payload = json.dumps({"title": title, "body": body, "url": url}).encode()
-    keep, sent = [], 0
+    payload = json.dumps({"title": title, "body": body, "url": url, "tag": tag}).encode()
+    keep = []
     async with httpx.AsyncClient(timeout=15) as c:
         for sub in subs:
             ep = urlsplit(sub["endpoint"])
@@ -95,16 +107,26 @@ async def send(db: Session, uid: int, title: str, body: str, url: str = "/") -> 
             try:
                 r = await c.post(sub["endpoint"], content=encrypt(payload, sub), headers=headers)
             except httpx.HTTPError as e:
-                log.warning("push to %s failed: %s", ep.netloc, e)
+                log.warning("push to %s failed: %s", ep.netloc, e.__class__.__name__)
+                result.failed += 1
+                result.error_code = result.error_code or "network_error"
                 keep.append(sub)
                 continue
             if r.status_code in (404, 410):  # unsubscribed / expired
+                result.expired += 1
                 continue
             keep.append(sub)
             if r.status_code < 300:
-                sent += 1
+                result.accepted += 1
             else:
-                log.warning("push to %s rejected: %s %s", ep.netloc, r.status_code, r.text[:200])
+                result.failed += 1
+                result.error_code = result.error_code or "provider_http_error"
+                log.warning("push to %s rejected: HTTP %s", ep.netloc, r.status_code)
     if len(keep) != len(subs):
         save_subscriptions(db, uid, keep)
-    return sent
+    return result
+
+
+async def send(db: Session, uid: int, title: str, body: str, url: str = "/", tag: str = "bloomery-daily") -> int:
+    """Push to every device of a user. Drops subscriptions the push service says are gone. Returns deliveries."""
+    return (await send_detailed(db, uid, title, body, url=url, tag=tag)).accepted

@@ -5,6 +5,58 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+- Show optional cycle days, distinguish predicted ovulation from a temperature shift and add a partner calendar key.
+- Add Hungarian and independent language selection for partner links. Owners can opt into sharing selected symptoms for the current day. Adapted from [Gábor Szellő’s contribution](https://github.com/krugerhomeassistant/Bloomery/pull/22).
+
+- Schedule an optional reminder for days without a saved entry, hide details in notifications and check delivery attempts in Profile.
+- Configure quick actions on Today and keep the daily log accessible beside the cycle ring.
+- Load earlier months in the calendar and follow phase bands across week and month boundaries.
+
+- Offer optional, per-profile check-ins on Today with topic and frequency controls.
+
+- Preview, replace or remove a private profile picture. Only the cropped pixels are sent to the server.
+
+- Edit your display name in Profile without changing your sign-in name.
+
+- Move daily ratings, measurements and categories independently in tracking preferences using drag handles or arrow buttons.
+
+- Keep the selected day compact and open calendar symbols, daily details and the cycle ring key on demand.
+
+- Log skin, hair and scalp, breast and bladder symptoms separately. Existing acne and breast entries keep their history.
+
+- Enter sleep in hours and minutes, record how you woke up, restless sleep and vivid dreams. Sleep reuses existing insomnia and night sweat entries.
+
+- Rate energy, pain and hot flashes on optional five-point scales. Insights distinguishes unrated symptoms from zero and missing entries.
+
+- Log very heavy menstrual flow in the daily log, Quick Log and Home Assistant. The doctor’s report counts heavy and very heavy days separately.
+
+- Navigate a week of entries, search and edit wrapped options with category help and a save-before-leaving prompt.
+
+- Personalise the daily log with synced favourites, category order and visibility.
+
+- Create, edit, archive and export private tags without losing their history.
+
+- Log intermenstrual bleeding separately with optional intensity and colour, calendar markers and daily report counts.
+
+- Track period products independently from flow, and log Pilates and strength training.
+
+- Record additional feelings, focus and motivation in the daily log.
+
+- Log specific pain symptoms, pain-free days and self-reported PMS.
+
+- Register display languages once for the app and server. Check catalog coverage across languages.
+
+- Add German for the app, tracking catalog, notifications, reports and Home Assistant.
+
+- Add Danish for the app, tracking catalog, notifications, reports and Home Assistant.
+
+- Add Dutch for the app, tracking catalog, notifications, reports and Home Assistant.
+
+- Add Swedish for the app, tracking catalog, notifications, reports and Home Assistant.
+
+- Check translations and placeholders for all registered languages across the app and Home Assistant.
+- Preserve existing English and Afrikaans Quick Log shortcuts when adding languages.
+
 ## [2.4.0] - 2026-10-30
 
 ### Added

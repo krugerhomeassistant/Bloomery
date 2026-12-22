@@ -210,7 +210,8 @@
         "spotting": "Spikkelbloeding",
         "light": "Lig",
         "medium": "Medium",
-        "heavy": "Swaar"
+        "heavy": "Swaar",
+        "very_heavy": "Baie swaar"
       }
     }
   }

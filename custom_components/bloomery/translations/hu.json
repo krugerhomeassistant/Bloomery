@@ -1,0 +1,218 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "A Bloomery csatlakoztatása",
+        "description": "A Bloomeryben nyisd meg a **Profil → Home Assistant és naptár** menüt, koppints az **Adatfolyam létrehozása** gombra, majd illeszd be ide az integráció URL-jét.",
+        "data": {
+          "url": "Az integráció URL-je"
+        },
+        "data_description": {
+          "url": "Például http://szervered:8420/api/ha/…"
+        }
+      },
+      "reconfigure": {
+        "title": "A Bloomery hivatkozásának frissítése",
+        "description": "Az **Új token** gomb megnyomása után illeszd be ide az új integrációs URL-t a Bloomeryből.",
+        "data": {
+          "url": "Az integráció URL-je"
+        },
+        "data_description": {
+          "url": "Például http://szervered:8420/api/ha/…"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Megváltozott a Bloomery hivatkozása",
+        "description": "Az integráció URL-je már nem működik. Lehet, hogy kikapcsolták a megosztást vagy új tokent hoztak létre. Illeszd be az aktuális URL-t a Bloomery → Profil → Home Assistant és naptár menüből.",
+        "data": {
+          "url": "Az integráció URL-je"
+        },
+        "data_description": {
+          "url": "Például http://szervered:8420/api/ha/…"
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Ez az URL nem tűnik érvényes Bloomery-hivatkozásnak (…/api/ha/TOKEN).",
+      "invalid_token": "Ez a hivatkozás már nem aktív. Hozz létre egy újat a Bloomeryben.",
+      "cannot_connect": "A Home Assistant nem éri el a Bloomeryt ezen a címen."
+    },
+    "abort": {
+      "already_configured": "Ezt a Bloomery-fiókot már beállítottad.",
+      "reconfigure_successful": "A hivatkozás frissült.",
+      "unique_id_mismatch": "Ez a hivatkozás egy másik Bloomery-fiókhoz tartozik.",
+      "reauth_successful": "A hivatkozás frissült."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Állapot"
+      },
+      "cycle_day": {
+        "name": "Ciklusnap"
+      },
+      "phase": {
+        "name": "Ciklusszakasz",
+        "state": {
+          "menstrual": "Menstruáció",
+          "follicular": "Follikuláris szakasz",
+          "fertile": "Termékeny időszak",
+          "ovulation": "Ovuláció",
+          "luteal": "Luteális szakasz"
+        }
+      },
+      "days_until_period": {
+        "name": "A menstruációig hátralévő napok"
+      },
+      "next_period": {
+        "name": "Következő menstruáció"
+      },
+      "ovulation": {
+        "name": "Ovuláció"
+      },
+      "pregnancy_chance": {
+        "name": "A teherbeesés esélye",
+        "state": {
+          "low": "Alacsony",
+          "medium": "Közepes",
+          "high": "Magas"
+        }
+      },
+      "life_stage": {
+        "name": "Életszakasz",
+        "state": {
+          "cycle": "Ciklus",
+          "pregnancy": "Várandósság",
+          "perimenopause": "Perimenopauza"
+        }
+      },
+      "pregnancy_week": {
+        "name": "Terhességi hét"
+      },
+      "due_date": {
+        "name": "A szülés várható időpontja"
+      },
+      "cycle_length": {
+        "name": "Ciklus hossza"
+      },
+      "period_length": {
+        "name": "Menstruáció hossza"
+      }
+    },
+    "binary_sensor": {
+      "period": {
+        "name": "Menstruáció"
+      },
+      "fertile_window": {
+        "name": "Termékeny időszak"
+      }
+    },
+    "calendar": {
+      "periods": {
+        "name": "Menstruációk"
+      },
+      "fertile_windows": {
+        "name": "Termékeny időszakok"
+      },
+      "ovulation_days": {
+        "name": "Ovuláció"
+      }
+    }
+  },
+  "exceptions": {
+    "feed_revoked": {
+      "message": "A Bloomery integrációs URL-je már nem aktív. Hozz létre egy újat a Bloomeryben, majd frissítsd az integrációt."
+    },
+    "cannot_connect": {
+      "message": "A Bloomery nem érhető el. Hibaüzenet: {error}"
+    },
+    "entry_not_loaded": {
+      "message": "Ez a Bloomery-bejegyzés nincs betöltve."
+    },
+    "no_api_key": {
+      "message": "Ha a Home Assistantból szeretnél naplózni, add meg a Bloomery API-kulcsát az integráció beállításaiban."
+    },
+    "invalid_api_key": {
+      "message": "A Bloomery elutasította az API-kulcsot. Hozz létre egy újat a Bloomeryben, majd frissítsd az integráció beállításait."
+    },
+    "rejected": {
+      "message": "A Bloomery nem tudta menteni a bejegyzést. Hibaüzenet: {error}"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Naplózás a Home Assistantból",
+        "description": "A *Menstruáció kezdetének naplózása* és a *Naplózás* műveletekhez illeszd be az API-kulcsot a Bloomery → Profil → Parancsok és automatizálások menüből. A műveletek kikapcsolásához hagyd üresen a mezőt.",
+        "data": {
+          "api_key": "API-kulcs"
+        },
+        "data_description": {
+          "api_key": "A Home Assistant új bejegyzéseket adhat hozzá a Bloomeryhez. Nem olvashat és nem törölhet adatokat."
+        }
+      }
+    },
+    "error": {
+      "invalid_api_key": "A Bloomery nem fogadta el az API-kulcsot.",
+      "cannot_connect": "A Home Assistant nem éri el a Bloomeryt ezen a címen."
+    }
+  },
+  "services": {
+    "log_period_start": {
+      "name": "Menstruáció kezdetének naplózása",
+      "description": "Megjelöli a menstruáció kezdetét és a várható következő napokat, akárcsak a menstruáció naplózása az alkalmazásban.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Bloomery-fiók",
+          "description": "Ebbe a Bloomery-fiókba kerül a bejegyzés."
+        },
+        "date": {
+          "name": "Dátum",
+          "description": "A bejegyzés napja. Alapértelmezés szerint a mai nap."
+        }
+      }
+    },
+    "log": {
+      "name": "Naplózás",
+      "description": "Tüneteket, hangulatokat és egyéb adatokat ad hozzá a naphoz a korábbi bejegyzések megőrzésével.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Bloomery-fiók",
+          "description": "Ebbe a Bloomery-fiókba kerül a bejegyzés."
+        },
+        "date": {
+          "name": "Dátum",
+          "description": "A bejegyzés napja. Alapértelmezés szerint a mai nap."
+        },
+        "items": {
+          "name": "Tételek",
+          "description": "Tünetek, hangulatok és egyéb adatok név vagy azonosító alapján, például görcsök, fejfájás vagy mood:sad."
+        },
+        "flow": {
+          "name": "Vérzés erőssége",
+          "description": "Az adott napi vérzés erőssége."
+        },
+        "temperature": {
+          "name": "Hőmérséklet",
+          "description": "Ébredéskor mért alaphőmérséklet (hőmérő) vagy csuklón mért bőrhőmérséklet (pl. Apple Watch) °C-ban. Egy cikluson belül ugyanazt a mérési módot használd."
+        },
+        "note": {
+          "name": "Jegyzet",
+          "description": "Az adott nap jegyzeteihez hozzáadott szöveg."
+        }
+      }
+    }
+  },
+  "selector": {
+    "flow": {
+      "options": {
+        "spotting": "Pecsételő",
+        "light": "Enyhe",
+        "medium": "Közepes",
+        "heavy": "Erős",
+        "very_heavy": "Nagyon erős"
+      }
+    }
+  }
+}

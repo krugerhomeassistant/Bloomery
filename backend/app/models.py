@@ -1,5 +1,6 @@
 from datetime import UTC, date, datetime
-from typing import Any
+from typing import Any, Literal, get_args
+from uuid import uuid4
 
 from sqlalchemy import JSON, Column, UniqueConstraint
 from sqlmodel import Field, SQLModel
@@ -9,8 +10,9 @@ def now() -> datetime:
     return datetime.now(UTC)
 
 
-FLOW_LEVELS = ("spotting", "light", "medium", "heavy")
-BLEEDING = ("light", "medium", "heavy")  # spotting does not start/extend a period
+PeriodFlow = Literal["light", "medium", "heavy", "very_heavy"]
+Flow = Literal["spotting", PeriodFlow]
+BLEEDING = get_args(PeriodFlow)  # spotting does not start/extend a period
 
 
 class User(SQLModel, table=True):
@@ -30,13 +32,25 @@ class User(SQLModel, table=True):
     weight_unit: str = "kg"
 
 
+class CustomTag(SQLModel, table=True):
+    __table_args__ = (UniqueConstraint("user_id", "name_key"),)
+    id: str = Field(default_factory=lambda: str(uuid4()), primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True, ondelete="CASCADE")
+    name: str
+    name_key: str | None = None  # NULL frees the name while archived
+    color: str
+    icon: str
+    archived: bool = False
+    created_at: datetime = Field(default_factory=now)
+
+
 class DayLog(SQLModel, table=True):
     __table_args__ = (UniqueConstraint("user_id", "day"),)
 
     id: int | None = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="user.id", index=True, ondelete="CASCADE")
     day: date = Field(index=True)
-    flow: str | None = None  # None | spotting | light | medium | heavy
+    flow: str | None = None
     tags: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
     temperature: float | None = None  # basal body temp, always °C
     weight: float | None = None  # always kg
@@ -44,6 +58,24 @@ class DayLog(SQLModel, table=True):
     sleep_hours: float | None = None
     notes: str = ""
     updated_at: datetime = Field(default_factory=now)
+
+
+def has_spotting(log) -> bool:
+    return log.flow == "spotting" or "spotting" in log.tags.get("discharge", [])
+
+
+def has_saved_entry(log: DayLog | None) -> bool:
+    if log is None:
+        return False
+    return bool(
+        log.flow
+        or any(bool(v) for v in (log.tags or {}).values())
+        or log.temperature is not None
+        or log.weight is not None
+        or log.water_ml is not None
+        or log.sleep_hours is not None
+        or (log.notes or "").strip()
+    )
 
 
 class ChatMessage(SQLModel, table=True):

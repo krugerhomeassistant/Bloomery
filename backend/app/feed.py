@@ -11,7 +11,7 @@ from .cycles import Engine, Segment
 from .i18n import N_, _, fmt_date, plural
 
 FORECAST_CATS = {"symptoms", "mood", "digestion", "discharge"}
-SKIP = {"none", "fine"}
+SKIP = {"none", "fine", "pain_free"}
 EMOJI = {f"{c['id']}:{i}": e for c in CATALOG for i, _, e in c["items"]}
 PHASE_WORDS = {
     "menstrual": N_("during your period"),

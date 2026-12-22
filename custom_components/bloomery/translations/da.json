@@ -1,0 +1,218 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Tilslut Bloomery",
+        "description": "Åbn **Profil → Home Assistant & kalender** i Bloomery, tryk på **Opret feed** og indsæt integrations-URL'en her.",
+        "data": {
+          "url": "Integrations-URL"
+        },
+        "data_description": {
+          "url": "Ligner http://your-server:8420/api/ha/…"
+        }
+      },
+      "reconfigure": {
+        "title": "Opdater Bloomery-link",
+        "description": "Indsæt den nye integrations-URL fra Bloomery (nødvendigt efter du har trykket på **Nyt token**).",
+        "data": {
+          "url": "Integrations-URL"
+        },
+        "data_description": {
+          "url": "Ligner http://your-server:8420/api/ha/…"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Bloomery-link ændret",
+        "description": "Integrations-URL'en virker ikke længere (den blev slået fra, eller der blev oprettet et nyt token). Indsæt den aktuelle URL fra Bloomery → Profil → Home Assistant & kalender.",
+        "data": {
+          "url": "Integrations-URL"
+        },
+        "data_description": {
+          "url": "Ligner http://your-server:8420/api/ha/…"
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Det ligner ikke en Bloomery-integrations-URL (…/api/ha/TOKEN).",
+      "invalid_token": "Dette link er ikke aktivt længere. Opret et nyt i Bloomery.",
+      "cannot_connect": "Kan ikke nå Bloomery på den adresse fra Home Assistant."
+    },
+    "abort": {
+      "already_configured": "Denne Bloomery-konto er allerede sat op.",
+      "reconfigure_successful": "Link opdateret.",
+      "unique_id_mismatch": "Det link tilhører en anden Bloomery-konto.",
+      "reauth_successful": "Link opdateret."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Status"
+      },
+      "cycle_day": {
+        "name": "Cyklusdag"
+      },
+      "phase": {
+        "name": "Fase",
+        "state": {
+          "menstrual": "Menstruation",
+          "follicular": "Follikulærfase",
+          "fertile": "Frugtbar periode",
+          "ovulation": "Ægløsning",
+          "luteal": "Lutealfase"
+        }
+      },
+      "days_until_period": {
+        "name": "Dage til menstruation"
+      },
+      "next_period": {
+        "name": "Næste menstruation"
+      },
+      "ovulation": {
+        "name": "Ægløsning"
+      },
+      "pregnancy_chance": {
+        "name": "Sandsynlighed for graviditet",
+        "state": {
+          "low": "Lav",
+          "medium": "Moderat",
+          "high": "Høj"
+        }
+      },
+      "life_stage": {
+        "name": "Livsfase",
+        "state": {
+          "cycle": "Cyklus",
+          "pregnancy": "Graviditet",
+          "perimenopause": "Perimenopause"
+        }
+      },
+      "pregnancy_week": {
+        "name": "Graviditetsuge"
+      },
+      "due_date": {
+        "name": "Terminsdato"
+      },
+      "cycle_length": {
+        "name": "Cykluslængde"
+      },
+      "period_length": {
+        "name": "Menstruationslængde"
+      }
+    },
+    "binary_sensor": {
+      "period": {
+        "name": "Menstruation"
+      },
+      "fertile_window": {
+        "name": "Frugtbar periode"
+      }
+    },
+    "calendar": {
+      "periods": {
+        "name": "Menstruationer"
+      },
+      "fertile_windows": {
+        "name": "Frugtbare perioder"
+      },
+      "ovulation_days": {
+        "name": "Ægløsning"
+      }
+    }
+  },
+  "exceptions": {
+    "feed_revoked": {
+      "message": "Bloomery-integrations-URL'en er ikke aktiv længere. Opret en ny i Bloomery og opdater integrationen."
+    },
+    "cannot_connect": {
+      "message": "Kan ikke nå Bloomery: {error}"
+    },
+    "entry_not_loaded": {
+      "message": "Denne Bloomery-konfiguration er ikke indlæst."
+    },
+    "no_api_key": {
+      "message": "Tilføj din Bloomery API-nøgle i integrationens indstillinger (Konfigurér) for at registrere fra Home Assistant."
+    },
+    "invalid_api_key": {
+      "message": "Bloomery afviste API-nøglen. Opret en ny i Bloomery og opdater integrationens indstillinger."
+    },
+    "rejected": {
+      "message": "Bloomery kunne ikke registrere det: {error}"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Registrering fra Home Assistant",
+        "description": "Indsæt API-nøglen fra Bloomery → Profil → Genveje & automatiseringer for at bruge handlingerne *Registrer menstruationsstart* og *Registrer*. Lad den være tom for at slå handlingerne fra.",
+        "data": {
+          "api_key": "API-nøgle"
+        },
+        "data_description": {
+          "api_key": "Lader Home Assistant tilføje registreringer i Bloomery. Den kan ikke læse eller slette noget."
+        }
+      }
+    },
+    "error": {
+      "invalid_api_key": "Bloomery godkendte ikke den API-nøgle.",
+      "cannot_connect": "Kan ikke nå Bloomery på den adresse fra Home Assistant."
+    }
+  },
+  "services": {
+    "log_period_start": {
+      "name": "Registrer menstruationsstart",
+      "description": "Markerer starten på en menstruation (og de forventede næste dage), ligesom når du trykker på Registrer menstruation i appen.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Bloomery-konto",
+          "description": "Hvilken Bloomery-konto der skal registreres til."
+        },
+        "date": {
+          "name": "Dato",
+          "description": "Dag der skal registreres for. Standard er i dag."
+        }
+      }
+    },
+    "log": {
+      "name": "Registrer",
+      "description": "Tilføjer symptomer, humør og andre elementer til en dag uden at fjerne noget, der allerede er registreret.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Bloomery-konto",
+          "description": "Hvilken Bloomery-konto der skal registreres til."
+        },
+        "date": {
+          "name": "Dato",
+          "description": "Dag der skal registreres for. Standard er i dag."
+        },
+        "items": {
+          "name": "Elementer",
+          "description": "Symptomer, humør og mere efter navn eller id, f.eks. kramper, hovedpine eller mood:sad."
+        },
+        "flow": {
+          "name": "Blødningsstyrke",
+          "description": "Blødning for den pågældende dag."
+        },
+        "temperature": {
+          "name": "Temperatur",
+          "description": "Temperatur ved opvågning i °C: basal (termometer) eller håndled/hud (f.eks. Apple Watch). Brug én kilde pr. cyklus."
+        },
+        "note": {
+          "name": "Note",
+          "description": "Tekst der tilføjes til dagens noter."
+        }
+      }
+    }
+  },
+  "selector": {
+    "flow": {
+      "options": {
+        "spotting": "Pletblødning",
+        "light": "Let",
+        "medium": "Moderat",
+        "heavy": "Kraftig",
+        "very_heavy": "Meget kraftig"
+      }
+    }
+  }
+}

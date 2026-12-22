@@ -11,12 +11,17 @@ from ..i18n import _
 
 router = APIRouter(prefix="/api/notifications", tags=["notifications"])
 
+Kind = Literal["milestone", "forecast", "recap", "tip", "pill", "daily_log"]
+TIME_PATTERN = r"^([01]\d|2[0-3]):[0-5]\d$"
+
 
 class NotifyIn(BaseModel):
     url: str = Field("", max_length=500)
-    time: str = Field("08:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    time: str = Field("08:00", pattern=TIME_PATTERN)
     tz: str = "UTC"
-    kinds: list[Literal["milestone", "forecast", "recap", "tip", "pill"]] = []
+    kinds: list[Kind] = []
+    times: dict[Kind, str] = {}
+    discreet: bool = False
 
     @field_validator("url")
     @classmethod
@@ -34,17 +39,53 @@ class NotifyIn(BaseModel):
             raise ValueError(f"unknown time zone {v!r}") from e
         return v
 
+    @field_validator("kinds")
+    @classmethod
+    def _dedupe_kinds(cls, v: list[Kind]) -> list[Kind]:
+        return list(dict.fromkeys(v))
+
+    @field_validator("times")
+    @classmethod
+    def _validate_times(cls, v: dict[Kind, str]) -> dict[Kind, str]:
+        import re
+
+        out: dict[Kind, str] = {}
+        for k, t in v.items():
+            t = (t or "").strip()
+            if not t:
+                continue
+            if not re.match(TIME_PATTERN, t):
+                raise ValueError(f"invalid time {t!r} for {k}")
+            out[k] = t
+        return out
+
+
+def _public_cfg(db, uid: int, cfg: dict) -> dict:
+    return {k: v for k, v in cfg.items() if k != "last"} | {"status": notify.status_payload(db, uid, cfg)}
+
 
 @router.get("")
 def get(user: UserDep, db: SessionDep):
-    return {k: v for k, v in notify.load(db, user.id).items() if k != "last"}
+    return _public_cfg(db, user.id, notify.load(db, user.id))
 
 
 @router.put("")
 def put(body: NotifyIn, user: UserDep, db: SessionDep):
-    cfg = {**notify.load(db, user.id), **body.model_dump()}
-    notify.store(db, user.id, cfg)
-    return {k: v for k, v in cfg.items() if k != "last"}
+    old_cfg = notify.load(db, user.id)
+    new_cfg = {**old_cfg, **body.model_dump()}
+    notify.store(db, user.id, new_cfg)
+    notify.reconcile_config_change(db, user.id, old_cfg, new_cfg)
+    return _public_cfg(db, user.id, notify.load(db, user.id))
+
+
+def _safe_error_message(error_code: str | None) -> str:
+    if error_code == "network_error":
+        return _("Could not reach the notification service.")
+    if error_code == "provider_http_error":
+        return _("The notification service rejected the request.")
+    if error_code == "subscription_expired":
+        return _("Your device registration expired. Turn device notifications off and on again.")
+    return _("Notification delivery failed.")
 
 
 @router.post("/test")
@@ -53,22 +94,41 @@ async def test(body: NotifyIn, user: UserDep, db: SessionDep, today: TodayDep):
     devices = len(push.subscriptions(db, user.id))
     if not body.url and not devices:
         raise HTTPException(400, _("Turn on notifications for this device or enter a notification URL first"))
-    msg = notify.compose(db, user, today, body.kinds) or (
-        "🌸 " + _("Bloomery is connected"),
-        _("Notifications work! You'll hear from me when there's something worth knowing."),
+    if body.discreet:
+        title, text, target_url, tag = notify.discreet_payload()
+    else:
+        msg = notify.compose(db, user, today, body.kinds) or (
+            "🌸 " + _("Bloomery is connected"),
+            _("Notifications work! You'll hear from me when there's something worth knowing."),
+        )
+        title, text = msg
+        target_url = f"/?log={today.isoformat()}" if "daily_log" in body.kinds else "/"
+        tag = "bloomery-test"
+    res = await notify.deliver_detailed(
+        db,
+        user.id,
+        body.url,
+        title,
+        text,
+        target_url=target_url,
+        tag=tag,
+        discreet=body.discreet,
     )
-    if body.url:
-        try:
-            await notify.send(body.url, *msg)
-        except Exception as e:
-            return {"ok": False, "error": f"{e.__class__.__name__}: {e}"[:300]}
-    pushed = await push.send(db, user.id, *msg) if devices else 0
-    if devices and not pushed and not body.url:
+    cfg = {**notify.load(db, user.id), **body.model_dump()}
+    status = notify.record_test_result(db, user.id, cfg, res)
+    if res.accepted == 0:
+        if devices and not body.url and res.push_expired == 0 and res.error_code is None:
+            error_msg = _("Your device didn't accept the notification. Turn device notifications off and on again.")
+        else:
+            error_msg = _safe_error_message(res.error_code)
         return {
             "ok": False,
-            "error": "Your device didn't accept the notification. Turn device notifications off and on again.",
+            "error": error_msg,
+            "error_code": res.error_code,
+            "devices": res.push_accepted,
+            "status": status,
         }
-    return {"ok": True, "title": msg[0], "devices": pushed}
+    return {"ok": True, "title": title, "devices": res.push_accepted, "status": status}
 
 
 # ---------------------------------------------------------------- Web Push devices

@@ -13,12 +13,15 @@ import re
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import lru_cache
+from importlib import import_module
+from pathlib import Path
 from typing import Any
 
-from .locales import af
-
-LANGS = {"en": "English", "af": "Afrikaans"}
-CATALOGS: dict[str, dict[str, str]] = {"af": af.STRINGS}
+LANGUAGES = json.loads(Path(__file__).with_name("locales").joinpath("languages.json").read_text(encoding="utf-8"))
+LANGS = {code: entry["name"] for code, entry in LANGUAGES.items()}
+CATALOGS: dict[str, dict[str, str]] = {
+    code: import_module(f".locales.{code}", package=__package__).STRINGS for code in LANGS if code != "en"
+}
 LANG: ContextVar[str] = ContextVar("lang", default="en")
 WORDS: ContextVar[tuple[tuple[str, str], ...]] = ContextVar("words", default=())  # the user's own word swaps
 
@@ -52,17 +55,18 @@ def _(text: str, /, **values: Any) -> str:
     return s.format(**values) if values else s
 
 
-MONTHS = {
-    "en": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
-    "af": ["Jan", "Feb", "Mrt", "Apr", "Mei", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Des"],
-}
-WEEKDAYS = {"en": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], "af": ["Ma", "Di", "Wo", "Do", "Vr", "Sa", "So"]}
+MONTHS = {code: entry["months"] for code, entry in LANGUAGES.items()}
+WEEKDAYS = {code: entry["weekdays"] for code, entry in LANGUAGES.items()}
 
 
 def fmt_date(d: Any, year: bool = False, weekday: bool = False) -> str:
     """'29 Jan', 'Thu 29 Jan', '7 Apr 2027' in the active language."""
     lang = LANG.get() if LANG.get() in MONTHS else "en"
-    s = f"{d.day} {MONTHS[lang][d.month - 1]}" + (f" {d.year}" if year else "")
+    if lang == "hu":
+        s = (f"{d.year}. " if year else "") + f"{MONTHS[lang][d.month - 1]} {d.day}."
+        return f"{s}, {WEEKDAYS[lang][d.weekday()]}" if weekday else s
+    suffix = LANGUAGES[lang]["daySuffix"]
+    s = f"{d.day}{suffix} {MONTHS[lang][d.month - 1]}" + (f" {d.year}" if year else "")
     return f"{WEEKDAYS[lang][d.weekday()]} {s}" if weekday else s
 
 
@@ -71,14 +75,16 @@ def N_(text: str) -> str:
 
 
 def plural(n: int, one: str, many: str, /, **values: Any) -> str:
-    return _(one if n == 1 else many, n=n, **values)
+    language_info = LANGUAGES.get(LANG.get(), LANGUAGES["en"])
+    return _(one if n in language_info["singularCounts"] else many, n=n, **values)
 
 
 def user_lang(db: Any, uid: int) -> str:
     from .models import Setting
 
     row = db.get(Setting, f"lang:{uid}")
-    return json.loads(row.value) if row else "en"
+    code = json.loads(row.value) if row else "en"
+    return code if code in LANGS else "en"
 
 
 def user_words(db: Any, uid: int) -> tuple[tuple[str, str], ...]:
@@ -104,7 +110,7 @@ def language(lang: str, words: tuple[tuple[str, str], ...] = ()):
         WORDS.reset(t2)
 
 
-if __name__ == "__main__":  # report strings in the code without an Afrikaans entry
+def extract_source_strings() -> set[str]:
     import ast
     import pathlib
 
@@ -119,7 +125,55 @@ if __name__ == "__main__":  # report strings in the code without an Afrikaans en
 
     used |= {c["title"] for c in CATALOG} | {label for c in CATALOG for _i, label, _e in c["items"]}
     used |= {label for _i, label, _e in FLOW}
-    missing = sorted(used - af.STRINGS.keys())
-    print(f"{len(used)} strings, {len(missing)} missing in af")
-    for m in missing:
-        print(" ", repr(m))
+    return used
+
+
+def check_catalog(strings: dict[str, str], sources: set[str]) -> tuple[list[str], list[str]]:
+    import string
+
+    def fields(text):
+        return sorted(
+            (name, spec, conversion or "")
+            for _, name, spec, conversion in string.Formatter().parse(text)
+            if name is not None
+        )
+
+    missing = sorted(k for k in sources if not strings.get(k, "").strip())
+    bad = []
+    for source, target in strings.items():
+        try:
+            if fields(source) == fields(target):
+                continue
+        except ValueError:
+            pass
+        bad.append(source)
+    return missing, bad
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--lang", choices=CATALOGS)
+    parser.add_argument("--dump", action="store_true", help="Print missing strings as JSON")
+    parser.add_argument("--source", action="store_true", help="Print all source strings as JSON")
+    args = parser.parse_args()
+    sources = extract_source_strings()
+    if args.source:
+        print(json.dumps(sorted(sources), ensure_ascii=False))
+        raise SystemExit(0)
+    results = {}
+    failed = False
+    for code, strings in CATALOGS.items():
+        if args.lang and args.lang != code:
+            continue
+        missing, bad = check_catalog(strings, sources)
+        failed |= bool(missing or bad)
+        results[code] = missing
+        if not args.dump:
+            print(f"{code}: {len(sources)} strings, {len(missing)} missing, {len(bad)} placeholder errors")
+            for key in missing + bad:
+                print(" ", repr(key))
+    if args.dump:
+        print(json.dumps(results[args.lang] if args.lang else results, ensure_ascii=False))
+    raise SystemExit(int(failed))

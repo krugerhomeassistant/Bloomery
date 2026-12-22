@@ -146,10 +146,63 @@ def test_web_push_encrypts_for_the_device(monkeypatch):
     msg = json.loads(http_ece.decrypt(req.content, private_key=device, auth_secret=auth, version="aes128gcm"))
     assert msg["title"] == "🌸 Bloomery is connected" and msg["url"] == "/"
 
-    status["code"] = 410  # device unsubscribed: dropped
-    c.post("/api/notifications/test?today=2026-10-06", json={"url": "", "time": "08:00", "tz": "UTC", "kinds": []})
+    status["code"] = 410  # device unsubscribed: dropped and reported honestly
+    expired_res = c.post(
+        "/api/notifications/test?today=2026-10-06", json={"url": "", "time": "08:00", "tz": "UTC", "kinds": []}
+    ).json()
+    assert expired_res["ok"] is False and expired_res["error_code"] == "subscription_expired"
+    assert expired_res["status"]["last_test"]["status"] == "no_target"
     assert c.get("/api/notifications/push").json()["devices"] == 0
     assert (
         c.post("/api/notifications/test", json={"url": "", "time": "08:00", "tz": "UTC", "kinds": []}).status_code
         == 400
     )
+
+
+def test_web_push_discreet_and_daily_log_url(monkeypatch):
+    import asyncio
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from sqlmodel import Session, select
+
+    from app import notify
+    from app.db import get_engine
+    from app.models import Setting
+
+    c = login()
+    with Session(get_engine()) as db:
+        for row in db.exec(select(Setting).where(Setting.key.startswith("notify:"))).all():
+            db.delete(row)
+        db.commit()
+    device = ec.generate_private_key(ec.SECP256R1())
+    auth = os.urandom(16)
+    p256dh = device.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+    sub = {"endpoint": "https://web.push.apple.com/discreet", "keys": {"p256dh": b64(p256dh), "auth": b64(auth)}}
+    assert c.post("/api/notifications/push", json=sub).json() == {"devices": 1}
+
+    seen: list[httpx.Request] = []
+    real = httpx.AsyncClient
+    monkeypatch.setattr(
+        push.httpx,
+        "AsyncClient",
+        lambda **kw: real(transport=httpx.MockTransport(lambda r: seen.append(r) or httpx.Response(201)), **kw),
+    )
+
+    # Discreet test push has neutral text, "/" URL, and neutral tag
+    c.post(
+        "/api/notifications/test?today=2026-10-06",
+        json={"url": "", "time": "08:00", "tz": "UTC", "kinds": ["daily_log"], "discreet": True},
+    )
+    msg = json.loads(http_ece.decrypt(seen[-1].content, private_key=device, auth_secret=auth, version="aes128gcm"))
+    assert msg["title"] == "Bloomery" and msg["url"] == "/" and msg["tag"] == "bloomery-update"
+    assert "log=" not in msg["url"]
+
+    # Non-discreet scheduled daily_log opens /?log=YYYY-MM-DD
+    c.put(
+        "/api/notifications",
+        json={"url": "", "time": "20:00", "tz": "UTC", "kinds": ["daily_log"], "discreet": False},
+    )
+    assert asyncio.run(notify.tick(datetime(2026, 10, 6, 20, 0, tzinfo=ZoneInfo("UTC")))) == 1
+    msg2 = json.loads(http_ece.decrypt(seen[-1].content, private_key=device, auth_secret=auth, version="aes128gcm"))
+    assert msg2["url"] == "/?log=2026-10-06" and msg2["tag"] == "bloomery-daily-log"

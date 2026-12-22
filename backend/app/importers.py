@@ -16,14 +16,14 @@ import io
 import json
 from datetime import date, datetime, timedelta
 
-FLOWS = ("spotting", "light", "medium", "heavy")
 WORDS = {
     "spotting": "spotting",
     "light": "light",
     "medium": "medium",
     "normal": "medium",
     "heavy": "heavy",
-    "very heavy": "heavy",
+    "very heavy": "very_heavy",
+    "very_heavy": "very_heavy",
     "0": "spotting",
     "1": "light",
     "2": "medium",

@@ -38,8 +38,9 @@ async def _with_key(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     await hass.async_block_till_done()
 
 
+@pytest.mark.parametrize("flow", ["heavy", "very_heavy"])
 async def test_actions(
-    hass: HomeAssistant, setup: MockConfigEntry, aioclient_mock: AiohttpClientMocker, feed: dict[str, Any]
+    flow: str, hass: HomeAssistant, setup: MockConfigEntry, aioclient_mock: AiohttpClientMocker, feed: dict[str, Any]
 ) -> None:
     eid = setup.entry_id
     with pytest.raises(ServiceValidationError, match="API key"):
@@ -64,7 +65,7 @@ async def test_actions(
         {
             "config_entry_id": eid,
             "items": ["cramps", "mood:sad"],
-            "flow": "heavy",
+            "flow": flow,
             "temperature": 36.55,
             "note": "hi",
             "date": "2026-10-05",
@@ -77,7 +78,7 @@ async def test_actions(
     assert body == {
         "tz": hass.config.time_zone,
         "tags": ["cramps", "mood:sad"],
-        "flow": "heavy",
+        "flow": flow,
         "temperature": 36.55,
         "note": "hi",
         "day": "2026-10-05",

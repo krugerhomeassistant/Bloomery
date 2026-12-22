@@ -14,10 +14,10 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 from sqlmodel import Session
 
-from ..catalog import CATALOG, LABELS, catalog_json
+from ..catalog import CATALOG, LABELS, catalog_json, has_new_conflict
 from ..db import get_session
 from ..i18n import CATALOGS, _, use_user
-from ..models import DayLog, Setting, User, now
+from ..models import BLEEDING, DayLog, Flow, Setting, User, has_spotting, now
 from .tracking import PeriodStart, _get_log, period_start
 
 router = APIRouter(prefix="/api/quick", tags=["quick log"])
@@ -46,13 +46,29 @@ def _day(day: date | None, tz: str | None) -> date:
         raise HTTPException(422, f"Unknown time zone {tz!r}") from e
 
 
-# lookup by "cat:id", id, or label in any language (case-insensitive), in catalog order; "none" is too ambiguous
-_BY_NAME: dict[str, tuple[str, str]] = {}
-for _c in reversed(CATALOG):
-    for _i, _label, _emoji in _c["items"]:
-        if _i != "none":
-            for _name in (_i, _label, *(cat.get(_label, _label) for cat in CATALOGS.values())):
-                _BY_NAME[_name.lower()] = (_c["id"], _i)
+def _build_names(catalogs: dict[str, dict[str, str]]) -> dict[str, tuple[str, str]]:
+    # Keep the original English and Afrikaans shortcuts in catalog order, including shared test labels.
+    names: dict[str, tuple[str, str]] = {}
+    aliases: dict[str, set[tuple[str, str]]] = {}
+    for category in reversed(CATALOG):
+        for item, label, _emoji in category["items"]:
+            if item == "none":
+                continue
+            target = (category["id"], item)
+            for name in (item, label, catalogs["af"].get(label, label)):
+                names[name.lower()] = target
+            for code, catalog in catalogs.items():
+                if code != "af" and label in catalog:
+                    aliases.setdefault(catalog[label].lower(), set()).add(target)
+
+    # New translations cannot shadow existing commands. Ambiguous names require category:id.
+    for alias, choices in aliases.items():
+        if len(choices) == 1:
+            names.setdefault(alias, next(iter(choices)))
+    return names
+
+
+_BY_NAME = _build_names(CATALOGS)
 
 
 def resolve(name: str) -> tuple[str, str] | None:
@@ -69,7 +85,7 @@ class QuickLog(BaseModel):
     tags: list[str] = Field(
         default_factory=list, max_length=30, description='Ids, labels or "category:id", e.g. ["Cramps", "mood:sad"]'
     )
-    flow: str | None = Field(None, pattern="^(spotting|light|medium|heavy)$")
+    flow: Flow | None = None
     temperature: float | None = Field(None, ge=30, le=110)
     temperature_unit: str = Field("C", max_length=10, description='"C", "F", or a unit string like "°F" / "degF"')
     note: str | None = Field(None, max_length=1000)
@@ -104,6 +120,13 @@ def quick_log(body: QuickLog, user: KeyUser, db: DB):
     for cat, item in pairs:
         if item not in tags.setdefault(cat, []):
             tags[cat].append(item)
+    if (body.flow in BLEEDING and has_spotting(log)) or (
+        (body.flow == "spotting" or ("discharge", "spotting") in pairs)
+        and (log.flow in BLEEDING or body.flow in BLEEDING)
+    ):
+        raise HTTPException(409, _("Change the bleeding type in the daily log first."))
+    if has_new_conflict(tags, log.tags):
+        raise HTTPException(409, _("Conflicting selections. Review the daily log."))
     log.tags = tags
     if body.flow:
         log.flow = body.flow

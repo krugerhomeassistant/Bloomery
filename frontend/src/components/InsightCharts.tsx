@@ -1,9 +1,18 @@
 import { useState } from 'react'
 import { parseISO } from 'date-fns'
-import { format, t } from '../i18n'
+import { format, formatNumber, t } from '../i18n'
 
 type Hist = { start: string; length: number | null; period_length: number }
 export type Heatmap = { days: number; cycles: number; period_days: number; ovulation_day: number | null; rows: { tag: string; label: string; share: number[] }[] }
+
+export function regularityLabel(value: string) {
+  switch (value) {
+    case 'regular': return t('regular')
+    case 'somewhat irregular': return t('somewhat irregular')
+    case 'irregular': return t('irregular')
+    default: return '—'
+  }
+}
 
 const PINK = '#FF4A7D', TEAL = '#22ADA5'
 
@@ -24,9 +33,9 @@ export function CycleTrend({ history }: { history: Hist[] }) {
     <div>
       <div className="mb-2 flex items-baseline justify-between text-sm">
         <span><b>{done[shown].length} {t('days')}</b> <span className="text-muted">{t('· started')} {format(parseISO(done[shown].start), 'd MMM yyyy')}</span></span>
-        <span className="text-xs text-muted">{t('avg')} {avg.toFixed(1)} · ±{Math.round(Math.max(...lens) - Math.min(...lens)) / 2} d</span>
+        <span className="text-xs text-muted">{t('avg')} {formatNumber(avg, 1)} · ±{formatNumber(Math.round(Math.max(...lens) - Math.min(...lens)) / 2)} d</span>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={t('Cycle lengths: {list} days; average {avg}', { list: lens.join(', '), avg: avg.toFixed(1) })}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={t('Cycle lengths: {list} days; average {avg}', { list: lens.join(', '), avg: formatNumber(avg, 1) })}>
         <rect x={L} y={y(35)} width={W - L} height={y(21) - y(35)} fill={TEAL} opacity={0.08} />
         {[21, 28, 35].map((v) => (
           <g key={v}>
@@ -62,9 +71,9 @@ export function SymptomMap({ map, emoji }: { map: Heatmap; emoji: (tag: string) 
   const row = sel && map.rows[sel.r]
   return (
     <div>
-      <p className="mb-3 h-10 text-sm">{row
+      <p className="mb-3 min-h-10 print:min-h-0 text-sm">{row
         ? <><b>{row.label}</b> {t('on cycle day')} {sel.d + 1}{t(': logged in')} <b>{Math.round(row.share[sel.d] * 100)}%</b> {t('of your cycles')}</>
-        : <span className="text-muted">{t('Darker = more often. Tap a square for details. Based on')} {map.cycles} {t(map.cycles === 1 ? 'cycle' : 'cycles')}.</span>}</p>
+        : <span className="text-muted">{t('Darker = more often. Tap a square for details. Based on')} {map.cycles} {map.cycles === 1 ? t('cycle') : t('cycles')}.</span>}</p>
       <div className="grid gap-[2px]" style={{ gridTemplateColumns: cols }}>
         <span className="text-[10px] font-bold text-muted">{t('Phase')}</span>
         {Array.from({ length: map.days }, (_, d) => (

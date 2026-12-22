@@ -1,19 +1,21 @@
 """Token-gated read-only access: partner share links and Home Assistant / calendar feeds.
-Never exposes symptoms, moods, sex or notes. Tokens live in the Setting table:
+Only the partner link may include explicitly selected symptoms for today. Tokens live in the Setting table:
 <kind>:<token> -> user id, <kind>of:<uid> -> token (one active token per kind per user)."""
 
 import secrets
 from datetime import UTC, date, datetime, timedelta
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
-from sqlmodel import Session
+from pydantic import BaseModel, Field, ValidationError, field_validator
+from sqlmodel import Session, select
 
 from .. import VERSION
+from ..catalog import LABELS
 from ..deps import SessionDep, TodayDep, UserDep, build_engine
-from ..i18n import N_, _, use_user
-from ..models import Setting, User
+from ..i18n import LANG, LANGS, N_, _, language, use_user
+from ..models import DayLog, Setting, User
 
 router = APIRouter(tags=["share"])
 KINDS = ("share", "ha", "api")  # api = write key for quick logging (routers/quick.py)
@@ -35,12 +37,86 @@ PREGNANCY_TIP = N_(
 )
 
 
+# Only specific catalog entries may cross the sharing boundary. Saving individual IDs
+# means adding a symptom to the catalog cannot silently expand a previous consent.
+SHAREABLE = {key for key in LABELS if key.startswith(("symptoms:", "digestion:"))}
+
+
+class SymptomSelection(BaseModel):
+    items: list[str] = Field(max_length=len(SHAREABLE))
+    tz: str = Field(max_length=100)
+
+    @field_validator("items")
+    @classmethod
+    def allowed(cls, items: list[str]) -> list[str]:
+        if not SHAREABLE.issuperset(items):
+            raise ValueError("Invalid symptom selection")
+        return list(dict.fromkeys(items))
+
+    @field_validator("tz")
+    @classmethod
+    def timezone(cls, tz: str) -> str:
+        try:
+            ZoneInfo(tz)
+        except (ValueError, ZoneInfoNotFoundError) as exc:
+            raise ValueError("Invalid time zone") from exc
+        return tz
+
+
+class SymptomRequest(SymptomSelection):
+    token: str
+
+
+def _selection(db: Session, uid: int, token: str) -> SymptomSelection | None:
+    row = db.get(Setting, f"partner-symptoms:{uid}:{token}")
+    if row:
+        try:
+            return SymptomSelection.model_validate_json(row.value)
+        except ValidationError:
+            return None  # e.g. a removed catalog entry
+    return None
+
+
+@router.put("/api/tokens/share/symptoms")
+def set_symptoms(body: SymptomRequest, user: UserDep, db: SessionDep):
+    active = db.get(Setting, f"shareof:{user.id}")
+    if not active or active.value != body.token:
+        raise HTTPException(409, _("This link is no longer active"))
+    key = f"partner-symptoms:{user.id}:{active.value}"
+    row = db.get(Setting, key)
+    if body.items:
+        row = row or Setting(key=key)
+        row.value = body.model_dump_json(exclude={"token"})
+        db.add(row)
+    elif row:
+        db.delete(row)
+    db.commit()
+    return {"items": body.items}
+
+
+def _shared_symptoms(db: Session, uid: int, token: str) -> dict:
+    selection = _selection(db, uid, token)
+    if not selection:
+        return {}
+    # The partner can supply ?today= for the calendar, never for symptom history.
+    day = datetime.now(ZoneInfo(selection.tz)).date()
+    tags = db.exec(select(DayLog.tags).where(DayLog.user_id == uid, DayLog.day == day)).first() or {}
+    labels = []
+    for key in selection.items:
+        category, item = key.split(":", 1)
+        if item in tags.get(category, []):
+            labels.append(_(LABELS[key]))
+    return {"symptoms": {"date": day.isoformat(), "labels": labels}} if labels else {}
+
+
 # ---------------------------------------------------------------- token helpers
 def _revoke(db: Session, kind: str, uid: int) -> None:
     old = db.get(Setting, f"{kind}of:{uid}")
     if old:
         if s := db.get(Setting, f"{kind}:{old.value}"):
             db.delete(s)
+        if kind == "share" and (selection := db.get(Setting, f"partner-symptoms:{uid}:{old.value}")):
+            db.delete(selection)
         db.delete(old)
 
 
@@ -62,6 +138,8 @@ def _check(kind: str) -> str:
 @router.get("/api/tokens/{kind}")
 def get_token(kind: str, user: UserDep, db: SessionDep):
     s = db.get(Setting, f"{_check(kind)}of:{user.id}")
+    if s and kind == "share" and (selection := _selection(db, user.id, s.value)):
+        return {"token": s.value, "symptom_items": selection.items}
     return {"token": s.value if s else None}
 
 
@@ -85,8 +163,17 @@ def delete_token(kind: str, user: UserDep, db: SessionDep):
 
 # ---------------------------------------------------------------- partner view
 @router.get("/api/share/{token}")
-def partner_view(token: str, db: SessionDep, today: TodayDep):
-    user = _owner(db, "share", token)
+def partner_view(token: str, db: SessionDep, today: TodayDep, lang: str | None = None):
+    if lang is not None and lang not in LANGS:
+        raise HTTPException(422, "Unsupported language")
+    # Keep account word replacements out of shared views, even in the same language.
+    with language(lang or "en"):
+        user = _owner(db, "share", token)
+        with language(lang or LANG.get()):
+            return _partner_data(user, db, today, token)
+
+
+def _partner_data(user: User, db: Session, today: date, token: str):
     eng = build_engine(db, user, today)
     ov = eng.overview()
     days = [{"date": (i := eng.day_info(today + timedelta(days=n)))["date"], "kind": i["kind"]} for n in range(35)]
@@ -101,6 +188,7 @@ def partner_view(token: str, db: SessionDep, today: TodayDep):
         "phase": phase,
         "tip": _(PARTNER_TIPS[phase]) if phase in PARTNER_TIPS else (_(PREGNANCY_TIP) if ov["pregnancy"] else None),
         "days": days,
+        **_shared_symptoms(db, user.id, token),
         "pregnancy": ov["pregnancy"],
         "hormonal": ov["hormonal"],
     }

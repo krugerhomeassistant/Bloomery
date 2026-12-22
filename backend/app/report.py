@@ -13,9 +13,10 @@ from typing import Any
 from .catalog import LABELS
 from .cycles import Engine, symptom_heatmap, symptom_patterns
 from .i18n import _
+from .models import has_spotting
 
 REPORT_CATS = {"symptoms", "mood", "digestion", "discharge"}
-SKIP = {"none", "fine"}
+SKIP = {"none", "fine", "pain_free"}
 
 
 def _tags(tags: dict | None, cats: set[str] = REPORT_CATS) -> list[str]:
@@ -33,11 +34,7 @@ def build(eng: Engine, logs: list, user: Any, today: date, months: int, include_
         done = s.end < today and s is not eng.current
         days = [by_day[d] for d in (s.start + timedelta(n) for n in range(s.length)) if d in by_day]
         flows = Counter(l.flow for l in days if l.flow and l.day <= s.period_end)
-        spotting = sum(
-            1
-            for l in days
-            if l.day > s.period_end and (l.flow == "spotting" or "spotting" in (l.tags or {}).get("discharge", []))
-        )
+        spotting = sum(1 for l in days if has_spotting(l))
         top = Counter(t for l in days for t in _tags(l.tags)).most_common(4)
         cycles.append(
             {
@@ -46,6 +43,7 @@ def build(eng: Engine, logs: list, user: Any, today: date, months: int, include_
                 "days_so_far": None if done else (today - s.start).days + 1,
                 "period_length": (s.period_end - s.start).days + 1,
                 "heavy_days": flows.get("heavy", 0),
+                "very_heavy_days": flows.get("very_heavy", 0),
                 "spotting_days": spotting,
                 "ovulation": s.ovulation.isoformat(),
                 "ovulation_confirmed": s.ovulation_confirmed,
@@ -79,6 +77,7 @@ def build(eng: Engine, logs: list, user: Any, today: date, months: int, include_
         },
         "summary": {
             "cycles": len(lengths),
+            "spotting_days": sum(1 for entry in window if has_spotting(entry)),
             "avg_cycle": round(statistics.mean(lengths), 1) if lengths else None,
             "min_cycle": min(lengths) if lengths else None,
             "max_cycle": max(lengths) if lengths else None,

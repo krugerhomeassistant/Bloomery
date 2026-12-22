@@ -2,7 +2,7 @@
 
 Model
 -----
-* A *period* is a run of bleeding days (light/medium/heavy); gaps of <= MERGE_GAP days are merged.
+* A *period* is a run of bleeding days (light/medium/heavy/very_heavy); gaps of <= MERGE_GAP days are merged.
 * A *cycle* runs from one period start to the day before the next period start.
 * Next-cycle length = recency-weighted mean of the last 6 valid cycles (15-90 d), blended with the
   user's configured default while fewer than 3 cycles exist.
@@ -21,6 +21,7 @@ from datetime import date, timedelta
 from itertools import pairwise
 
 from .i18n import N_, _, fmt_date, plural
+from .ratings import RATINGS
 
 MERGE_GAP = 2
 MIN_CYCLE, MAX_CYCLE = 15, 90
@@ -194,6 +195,7 @@ class Engine:
         elif d == s.ovulation:
             phase = "ovulation"
             info["kind"] = "ovulation"
+            info["ovulation_confirmed"] = s.ovulation_confirmed
         elif s.fertile_start <= d <= s.fertile_end:
             phase = "fertile"
             info["kind"] = "fertile"
@@ -553,7 +555,11 @@ def symptom_patterns(engine: Engine, logs: list[tuple[date, dict]], catalog_labe
     for d, tags in logs:
         phase = engine.day_info(d)["phase"]
         for cat, vals in (tags or {}).items():
+            if cat in {"spotting", "custom", *RATINGS}:
+                continue
             for v in vals if isinstance(vals, list) else []:
+                if cat == "symptoms" and v == "pain_free":
+                    continue
                 key = f"{cat}:{v}"
                 total[key] += 1
                 if phase:
@@ -597,8 +603,10 @@ def symptom_heatmap(
         if not seg or (cd := (d - seg.start).days + 1) > days:
             continue
         for cat, vals in (tags or {}).items():
+            if cat in {"spotting", "custom", *RATINGS}:
+                continue
             for v in vals if isinstance(vals, list) else []:
-                if v in ("none", "fine"):
+                if v in ("none", "fine", "pain_free"):
                     continue
                 by_day[f"{cat}:{v}"][cd] += 1
                 total[f"{cat}:{v}"] += 1

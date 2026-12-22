@@ -1,3 +1,4 @@
+import type { Lang } from './i18n'
 import { format } from 'date-fns'
 
 export const iso = (d: Date) => format(d, 'yyyy-MM-dd')
@@ -48,13 +49,13 @@ export type User = {
   passkeys: number
   mode: LifeStage
   lmp: string | null
-  lang: 'en' | 'af'
+  lang: Lang
   words: [string, string][]
 }
 export type LifeStage = 'cycle' | 'pregnancy' | 'perimenopause'
 export type Pregnancy = { lmp: string; days: number; week: number; day: number; due: string; days_left: number; trimester: number; size: string | null }
 export type Item = { id: string; label: string; emoji: string }
-export type Catalog = { flow: Item[]; categories: { id: string; title: string; color: string; items: Item[] }[] }
+export type Catalog = { flow: Item[]; categories: { id: string; title: string; color: string; items: Item[]; normal?: string; relatedSymptoms?: string[]; conflicts?: [string, string][] }[] }
 export type Status = { state: string; label: string; headline: string; sub: string; cycle_day?: number; phase?: string; chance?: string }
 export type Segment = {
   start: string; end: string; length: number; period_end: string; ovulation: string
@@ -67,9 +68,9 @@ export type Overview = {
 }
 export type DayInfo = {
   date: string; cycle_day: number | null; phase: string | null; chance: string | null
-  kind: 'period' | 'predicted_period' | 'fertile' | 'ovulation' | null; predicted?: boolean; flow?: string | null; has_log?: boolean
+  kind: 'period' | 'predicted_period' | 'fertile' | 'ovulation' | null; predicted?: boolean; ovulation_confirmed?: boolean; flow?: string | null; has_log?: boolean; spotting?: boolean
 }
 export type DayLog = {
-  day: string; flow: string | null; tags: Record<string, string[]>; temperature?: number | null; weight?: number | null
+  updated_at?: string; day: string; flow: string | null; tags: Record<string, string[]>; temperature?: number | null; weight?: number | null
   water_ml?: number | null; sleep_hours?: number | null; notes: string
 }

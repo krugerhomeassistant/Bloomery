@@ -1,17 +1,20 @@
+import LanguageSelect from '../components/LanguageSelect'
 import { useRef, useState, type ReactNode } from 'react'
-import { Type, Languages, Bell, ChevronRight, Download, LogOut, Moon, Sparkles, Trash2, Upload, KeyRound, Lock, DatabaseBackup, Pill } from 'lucide-react'
+import { Pencil, Type, Languages, Bell, ChevronRight, Download, LogOut, Moon, Sparkles, Trash2, Upload, KeyRound, Lock, DatabaseBackup, Pill } from 'lucide-react'
 import { api, iso, type LifeStage, type Overview, type User } from '../api'
 import { LOCK_CHOICES, lockAfterMin, setLockAfter, useApp, useFetch } from '../state'
 import { SectionTitle, Sheet, Stepper } from '../components/ui'
 import { extractAppleHealth } from '../appleHealth'
+import PartnerSymptoms, { type PartnerLink } from '../components/PartnerSymptoms'
+import ProfilePicture from '../components/ProfilePicture'
 import AiSettings from '../components/AiSettings'
-import NotifySettings from '../components/NotifySettings'
+import NotifySettings, { SUMMARY_LABELS, type NotifyStatus } from '../components/NotifySettings'
 import BackupSettings from '../components/BackupSettings'
 import Passkeys from '../components/Passkeys'
 import Automations from '../components/Automations'
 import Words from '../components/Words'
 import BirthControl, { METHODS } from '../components/BirthControl'
-import { LANGS, N_, t, type Lang } from '../i18n'
+import { N_, t } from '../i18n'
 
 const STAGE_HELP: Record<LifeStage, string> = {
   cycle: N_('Period and fertility predictions from your logs.'),
@@ -19,10 +22,10 @@ const STAGE_HELP: Record<LifeStage, string> = {
   perimenopause: N_('Expects irregular cycles: wider prediction ranges, days since your last period and the 12-month menopause marker.'),
 }
 
-export default function Profile() {
-  const { user, setUser, bump, theme, setTheme, lang, changeLang } = useApp()
+export default function Profile({ locked }: { locked: boolean }) {
+  const { user, setUser, bump, theme, setTheme } = useApp()
   const ov = useFetch<Overview>('/api/cycle/overview').data
-  const share = useFetch<{ token: string | null }>('/api/tokens/share')
+  const share = useFetch<PartnerLink>('/api/tokens/share')
   const ha = useFetch<{ token: string | null }>('/api/tokens/ha')
   const [copied, setCopied] = useState(false)
   const health = useFetch<{ version: string }>('/api/health').data
@@ -39,6 +42,8 @@ export default function Profile() {
   const [bcOpen, setBcOpen] = useState(false)
   const [wordsOpen, setWordsOpen] = useState(false)
   const bc = useFetch<{ config: { method: string } }>('/api/contraception', [bcOpen]).data
+  const notifyCfg = useFetch<{ status?: NotifyStatus }>('/api/notifications', [notifyOpen]).data
+  const notifyLabel = notifyCfg?.status ? t(SUMMARY_LABELS[notifyCfg.status.summary]) : undefined
   const bcLabel = t(METHODS.find(([v]) => v === (bc?.config.method ?? 'none'))?.[1] ?? '').replace(/ \/ (not tracking|nie gevolg nie)/, '')
   // back from Google sign-in: /profile?backup=google-connected|google-failed opens the sheet with the result
   const [backupReturn] = useState(() => {
@@ -81,7 +86,7 @@ export default function Profile() {
       let j: any = null
       try { j = JSON.parse(text) } catch {}
       if (j?.app === 'bloomery') {
-        const r = await api<{ imported: number }>('/api/import', { body: { logs: j.logs ?? [], replace: false }, today: false })
+        const r = await api<{ imported: number }>('/api/import', { body: { logs: j.logs ?? [], custom_tags: j.custom_tags ?? [], tracking_preferences: j.tracking_preferences, replace: false }, today: false })
         setMsg(t('Imported {n} days', { n: r.imported }))
       } else {
         const r = await api<{ source: string; days: number; first: string; last: string }>('/api/import/other', { body: { content: text }, today: false })
@@ -107,15 +112,7 @@ export default function Profile() {
 
   return (
     <div className="px-4 pt-4 pb-10">
-      <div className="card flex items-center gap-4 p-5">
-        <div className="grid h-16 w-16 place-items-center rounded-full bg-gradient-to-br from-pink-300 to-pink-500 text-2xl font-black text-white">
-          {(user.display_name || user.username)[0]?.toUpperCase()}
-        </div>
-        <div>
-          <div className="text-xl font-black">{user.display_name}</div>
-          <div className="text-sm text-muted">@{user.username}</div>
-        </div>
-      </div>
+      <ProfileName user={user} save={save} locked={locked} />
 
       <SectionTitle>{t('Life stage')}</SectionTitle>
       <Group>
@@ -157,8 +154,8 @@ export default function Profile() {
           <div className="flex items-center justify-between"><span className="flex items-center gap-2 font-semibold"><Moon size={18} /> {t('Theme')}</span>
             <Segmented value={theme} onChange={(v) => setTheme(v as any)} options={[['system', t('Auto')], ['light', t('Light')], ['dark', t('Dark')]]} /></div>
           <button className="flex w-full items-center justify-between text-left" onClick={() => setWordsOpen(true)}><span className="flex items-center gap-2 font-semibold"><Type size={18} /> {t('My words')}</span><span className="flex items-center gap-1 text-sm text-muted">{user.words.length || ''}<ChevronRight size={18} /></span></button>
-          <div className="flex items-center justify-between"><span className="flex items-center gap-2 font-semibold"><Languages size={18} /> {t('Language')}</span>
-            <Segmented value={lang} onChange={(v) => changeLang(v as Lang)} options={Object.entries(LANGS) as [string, string][]} /></div>
+          <div className="flex flex-wrap items-center justify-between gap-2"><span className="flex items-center gap-2 font-semibold"><Languages size={18} /> {t('Language')}</span>
+            <LanguageSelect /></div>
         </div>
       </Group>
 
@@ -177,7 +174,7 @@ export default function Profile() {
 
       <SectionTitle>{t('Notifications')}</SectionTitle>
       <Group>
-        <Row icon={<Bell size={18} className="text-pink-500" />} label={t('Daily reminders & heads-ups')} onClick={() => setNotifyOpen(true)} />
+        <Row icon={<Bell size={18} className="text-pink-500" />} label={t('Daily reminders & heads-ups')} value={notifyLabel} onClick={() => setNotifyOpen(true)} />
       </Group>
       <NotifySettings open={notifyOpen} onClose={() => setNotifyOpen(false)} />
       <Words open={wordsOpen} onClose={() => setWordsOpen(false)} />
@@ -198,7 +195,7 @@ export default function Profile() {
       <SectionTitle>{t('Partner sharing')}</SectionTitle>
       <Group>
         <div className="space-y-3 px-4 py-4 text-sm">
-          <p className="text-muted">{t('A private, read-only link showing where you are in your cycle, your predicted period and fertile days, plus tips for your partner. Symptoms, moods, sex and notes are never shared.')}</p>
+          <p className="text-muted">{t('A read-only link with cycle predictions and tips for your partner. Symptoms are off by default. Moods, sex and notes stay private.')}</p>
           {shareUrl ? (
             <>
               <div className="select-all break-all rounded-2xl bg-pink-50 p-3 font-mono text-xs">{shareUrl}</div>
@@ -209,6 +206,11 @@ export default function Profile() {
                 <button className="btn-ghost px-4 py-2 text-sm" onClick={() => shareAct('POST')}>{t('New link')}</button>
                 <button className="btn-ghost px-4 py-2 text-sm" onClick={() => shareAct('DELETE')}>{t('Stop sharing')}</button>
               </div>
+              {share.data?.token && (
+                <PartnerSymptoms key={share.data.token} token={share.data.token} saved={share.data.symptom_items ?? []}
+                  onSave={items => share.setData(prev => prev?.token === share.data?.token && prev
+                    ? { ...prev, symptom_items: items } : prev)} />
+              )}
             </>
           ) : (
             <button className="btn-ghost px-4 py-2 text-sm" onClick={() => shareAct('POST')}>{t('Create share link')}</button>
@@ -343,11 +345,79 @@ function Row({ label, value, onClick, icon, danger }: { label: string; value?: s
 
 function Segmented({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: [string, string][] }) {
   return (
-    <div className="inline-flex rounded-full bg-pink-50 p-1">
+    <div className="inline-flex flex-wrap gap-1 rounded-2xl bg-pink-50 p-1">
       {options.map(([v, l]) => (
         <button key={v} onClick={() => onChange(v)}
           className={`rounded-full px-3 py-1.5 text-sm font-bold transition ${value === v ? 'bg-pink-500 text-white shadow' : 'text-muted'}`}>{l}</button>
       ))}
     </div>
+  )
+}
+
+function ProfileName({ user, save, locked }: { user: User; locked: boolean; save: (patch: Partial<User>) => Promise<void> }) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const name = user.display_name || user.username
+  const trimmed = draft?.trim() ?? ''
+  const count = Array.from(trimmed).length
+  const invalid = count === 0 || count > 50
+  const cancel = () => {
+    if (busy) return
+    setDraft(null)
+    setError('')
+  }
+
+  return (
+    <section className="card p-4 [overflow-wrap:anywhere]">
+      <div className="flex items-center gap-3">
+        {!locked && <ProfilePicture key={user.id} userId={user.id} initial={Array.from(name)[0]?.toUpperCase()} />}
+        <div className="min-w-0 flex-1">
+          <div className="text-xl font-black"><bdi>{name}</bdi></div>
+          <div className="text-sm text-muted">@{user.username}</div>
+        </div>
+        {draft === null && (
+          <button type="button" className="grid size-11 shrink-0 place-items-center rounded-full bg-pink-100 text-pink-700"
+            aria-label={t('Edit') + ' · ' + t('Display name')} onClick={() => setDraft(user.display_name)}>
+            <Pencil size={18} />
+          </button>
+        )}
+      </div>
+      {draft !== null && (
+        <form className="mt-4 space-y-3" onKeyDown={e => {
+          if (e.key === 'Escape') cancel()
+        }} onSubmit={async e => {
+          e.preventDefault()
+          if (busy || invalid) return
+          setBusy(true)
+          setError('')
+          try {
+            await save({ display_name: trimmed })
+            setDraft(null)
+          } catch (e) {
+            setError((e as Error).message)
+          } finally {
+            setBusy(false)
+          }
+        }}>
+          <label className="block text-sm font-bold">
+            {t('Display name')}
+            <input autoFocus autoComplete="nickname" dir="auto" className="input mt-1 w-full text-base"
+              value={draft} disabled={busy} aria-invalid={invalid} aria-describedby="name-visibility name-validation"
+              onChange={e => { setDraft(e.target.value); setError('') }} />
+          </label>
+          <p id="name-validation" role="status" className="text-sm font-bold text-pink-800 empty:hidden dark:text-pink-200">
+            {invalid ? t('Enter a name with 1 to 50 characters.') : error}
+          </p>
+          <p id="name-visibility" className="text-sm">
+            {t('This name appears on the PIN screen and in existing shares. Your login name stays the same.')}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn-ghost flex-1 px-3" disabled={busy} onClick={cancel}>{t('Cancel')}</button>
+            <button type="submit" className="btn-primary flex-1 px-3" disabled={busy || invalid}>{t('Save')}</button>
+          </div>
+        </form>
+      )}
+    </section>
   )
 }

@@ -32,13 +32,13 @@ Period apps know some of the most personal data about you, and most of them live
 <td width="50%" valign="top">
 
 ### 🌷 Today at a glance
-A big, colour-coded **cycle ring** that tells you what matters right now: *Period · Day 2*, *Ovulation in 3 days*, *Period in 12 days* or *Late by 2 days*, with your chance of pregnancy and a week strip on top.
+The compact **cycle ring** keeps period and symptom logging within reach. Choose quick actions for energy, mood and sleep, or turn on optional check-ins for selected topics.
 
 ### 📅 Calendar
-Logged periods, **predicted periods**, fertile window and ovulation day across 13 months. Tap **Edit period** to tick days on and off.
+Follow phase bands across weeks and months, open the key for details and load earlier months in six-month blocks. Tap **Edit period** to tick days on and off.
 
 ### 📝 One-tap logging
-Flow plus **10 categories** of chips: symptoms, mood, sex & libido, discharge, digestion, activity, pill, ovulation and pregnancy tests. Also basal temperature, weight, water, sleep and notes, all searchable.
+Search the daily log, pin favourites and reorder or hide sections in Profile. Record spotting separately from a period, select very heavy flow, track period products, or add your own tags. Rate energy, pain and hot flashes on five levels and enter sleep in hours and minutes.
 
 </td>
 <td width="50%" valign="top">
@@ -53,10 +53,10 @@ Recency-weighted cycle length, learned period length, **BBT thermal-shift ovulat
 - A helpful note every time you log
 
 ### 🔔 Notifications
-A daily message with milestones, heads-ups, recaps, tips or a **pill reminder**, as a **native notification on your phone or computer** (HTTPS installs; iPhone: add to Home Screen) or via **ntfy, Gotify, Home Assistant or Discord**. No app store needed.
+Receive milestones, heads-ups, recaps, tips and pill reminders via native push or **ntfy, Gotify, Home Assistant or Discord**. Optionally schedule a reminder for days without a saved entry. Choose discreet wording and review recent attempts in Profile. A successful send cannot confirm that a device displayed the notification.
 
 ### 💞 Partner sharing
-A private read-only link for your partner showing where you are in your cycle, the next 5 weeks and tips on how to support you. Symptoms, moods, sex and notes are never shared, and one tap revokes the link.
+A private read-only link for your partner showing where you are in your cycle, the next 5 weeks and tips on how to support you. Partners can choose their own language. Symptom sharing is off by default. Anyone with the link can see today's entries for the symptoms and digestion items you select. This repeats daily until you stop sharing or replace or revoke the link. Moods, sex, custom tags and notes stay private.
 
 ### 🤰 Life stages
 Switch to **Pregnancy** mode for your week, due date, baby-size cards and trimester tips, or **Perimenopause** mode for wider prediction ranges, days since your last period and the 12-month menopause marker. Your history stays intact.
@@ -85,7 +85,7 @@ A daily personalised insight, a **written recap of every cycle** (tap any cycle 
 <td valign="top">
 
 ### 🌍 Languages
-English and **Afrikaans** (Profile → Language): the app, daily insights, notifications, calendar feeds, the partner page and Home Assistant entities all follow your language. Adding another is one file per layer. **My words** lets anyone swap any word for their own ("period" → "time of the month") everywhere, including notifications and AI replies.
+Choose **English, Afrikaans, German, Danish, Hungarian, Dutch or Swedish** before registration or in Profile. The app, reports, notifications and Home Assistant integration include translations. **My words** lets you customise terms. See the [translation guide](CONTRIBUTING.md#translations) to add another language.
 
 ### 🏠 Built for self-hosting
 Multi-arch Docker image · ~60 MB RAM · installable **PWA** · dark mode · multi-user · argon2 passwords · **import your history from Flo, Clue, Apple Health or CSV** · **nightly backups to your server and Google Drive (optionally encrypted)** · JSON export · one-tap account deletion.
@@ -308,7 +308,7 @@ Linting, Home Assistant tests and the release process are in [CONTRIBUTING.md](C
 - [x] Partner sharing (read-only link)
 - [x] Home Assistant integration (HACS) + calendar feed
 - [x] Streaming AI replies
-- [x] Translations: English and Afrikaans (add yours, see [CONTRIBUTING.md](CONTRIBUTING.md#translations))
+- [x] Translations: English, Afrikaans, German, Danish, Hungarian, Dutch and Swedish (add yours, see [CONTRIBUTING.md](CONTRIBUTING.md#translations))
 
 Ideas and bug reports are welcome. [Open an issue](https://github.com/krugerhomeassistant/Bloomery/issues).
 

@@ -1,0 +1,218 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Bloomery verbinden",
+        "description": "Öffne in Bloomery **Profil → Home Assistant & Kalender**, tippe auf **Feed erstellen** und füge die Integrations-URL hier ein.",
+        "data": {
+          "url": "Integrations-URL"
+        },
+        "data_description": {
+          "url": "Sieht aus wie http://your-server:8420/api/ha/…"
+        }
+      },
+      "reconfigure": {
+        "title": "Bloomery-Link aktualisieren",
+        "description": "Füge die neue Integrations-URL aus Bloomery ein (nötig nach Tippen auf **Neues Token**).",
+        "data": {
+          "url": "Integrations-URL"
+        },
+        "data_description": {
+          "url": "Sieht aus wie http://your-server:8420/api/ha/…"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Bloomery-Link geändert",
+        "description": "Die Integrations-URL funktioniert nicht mehr (sie wurde deaktiviert oder ein neues Token erstellt). Füge die aktuelle URL aus Bloomery → Profil → Home Assistant & Kalender ein.",
+        "data": {
+          "url": "Integrations-URL"
+        },
+        "data_description": {
+          "url": "Sieht aus wie http://your-server:8420/api/ha/…"
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Das sieht nicht nach einer Bloomery-Integrations-URL aus (…/api/ha/TOKEN).",
+      "invalid_token": "Dieser Link ist nicht mehr aktiv. Erstelle einen neuen in Bloomery.",
+      "cannot_connect": "Bloomery ist unter dieser Adresse von Home Assistant aus nicht erreichbar."
+    },
+    "abort": {
+      "already_configured": "Dieses Bloomery-Konto ist bereits eingerichtet.",
+      "reconfigure_successful": "Link aktualisiert.",
+      "unique_id_mismatch": "Dieser Link gehört zu einem anderen Bloomery-Konto.",
+      "reauth_successful": "Link aktualisiert."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Status"
+      },
+      "cycle_day": {
+        "name": "Zyklustag"
+      },
+      "phase": {
+        "name": "Phase",
+        "state": {
+          "menstrual": "Menstruationsphase",
+          "follicular": "Follikelphase",
+          "fertile": "Fruchtbares Fenster",
+          "ovulation": "Eisprung",
+          "luteal": "Lutealphase"
+        }
+      },
+      "days_until_period": {
+        "name": "Tage bis zur Periode"
+      },
+      "next_period": {
+        "name": "Nächste Periode"
+      },
+      "ovulation": {
+        "name": "Eisprung"
+      },
+      "pregnancy_chance": {
+        "name": "Schwangerschaftschance",
+        "state": {
+          "low": "Niedrig",
+          "medium": "Mittel",
+          "high": "Hoch"
+        }
+      },
+      "life_stage": {
+        "name": "Lebensphase",
+        "state": {
+          "cycle": "Zyklus",
+          "pregnancy": "Schwangerschaft",
+          "perimenopause": "Perimenopause"
+        }
+      },
+      "pregnancy_week": {
+        "name": "Schwangerschaftswoche"
+      },
+      "due_date": {
+        "name": "Errechneter Geburtstermin"
+      },
+      "cycle_length": {
+        "name": "Zykluslänge"
+      },
+      "period_length": {
+        "name": "Periodendauer"
+      }
+    },
+    "binary_sensor": {
+      "period": {
+        "name": "Periode"
+      },
+      "fertile_window": {
+        "name": "Fruchtbares Fenster"
+      }
+    },
+    "calendar": {
+      "periods": {
+        "name": "Perioden"
+      },
+      "fertile_windows": {
+        "name": "Fruchtbare Fenster"
+      },
+      "ovulation_days": {
+        "name": "Eisprung"
+      }
+    }
+  },
+  "exceptions": {
+    "feed_revoked": {
+      "message": "Die Bloomery-Integrations-URL ist nicht mehr aktiv. Erstelle eine neue in Bloomery und aktualisiere die Integration."
+    },
+    "cannot_connect": {
+      "message": "Bloomery nicht erreichbar: {error}"
+    },
+    "entry_not_loaded": {
+      "message": "Dieser Bloomery-Eintrag wurde nicht geladen."
+    },
+    "no_api_key": {
+      "message": "Füge deinen Bloomery-API-Schlüssel in den Optionen der Integration hinzu (Konfigurieren), um aus Home Assistant zu protokollieren."
+    },
+    "invalid_api_key": {
+      "message": "Bloomery hat den API-Schlüssel abgelehnt. Erstelle einen neuen in Bloomery und aktualisiere die Integrationsoptionen."
+    },
+    "rejected": {
+      "message": "Bloomery konnte das nicht eintragen: {error}"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Eintragen über Home Assistant",
+        "description": "Füge den API-Schlüssel aus Bloomery → Profil → Kurzbefehle und Automatisierungen ein, um die Aktionen *Periodenbeginn eintragen* und *Eintragen* zu nutzen. Lass das Feld leer, um beide Aktionen zu deaktivieren.",
+        "data": {
+          "api_key": "API-Schlüssel"
+        },
+        "data_description": {
+          "api_key": "Ermöglicht Home Assistant, Einträge in Bloomery hinzuzufügen. Lesen oder Löschen ist nicht möglich."
+        }
+      }
+    },
+    "error": {
+      "invalid_api_key": "Bloomery hat diesen API-Schlüssel nicht akzeptiert.",
+      "cannot_connect": "Bloomery ist unter dieser Adresse von Home Assistant aus nicht erreichbar."
+    }
+  },
+  "services": {
+    "log_period_start": {
+      "name": "Periodenbeginn eintragen",
+      "description": "Markiert wie „Periode eintragen“ in der App den Beginn der Periode und die erwarteten Folgetage.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Bloomery-Konto",
+          "description": "Für welches Bloomery-Konto eingetragen werden soll."
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Tag des Eintrags. Standardmäßig ist heute ausgewählt."
+        }
+      }
+    },
+    "log": {
+      "name": "Eintragen",
+      "description": "Fügt Symptome, Stimmungen und andere Einträge zu einem Tag hinzu, ohne bereits Eingetragenes zu entfernen.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Bloomery-Konto",
+          "description": "Für welches Bloomery-Konto eingetragen werden soll."
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Tag des Eintrags. Standardmäßig ist heute ausgewählt."
+        },
+        "items": {
+          "name": "Einträge",
+          "description": "Symptome, Stimmungen und weitere Angaben nach Name oder ID, z. B. Krämpfe, Kopfschmerzen oder mood:sad."
+        },
+        "flow": {
+          "name": "Blutungsstärke",
+          "description": "Blutung an diesem Tag."
+        },
+        "temperature": {
+          "name": "Temperatur",
+          "description": "Temperatur beim Aufwachen in °C, gemessen mit einem Basalthermometer oder am Handgelenk (z. B. Apple Watch). Verwende pro Zyklus dieselbe Quelle."
+        },
+        "note": {
+          "name": "Notiz",
+          "description": "Text, der zu den Notizen des Tages hinzugefügt wird."
+        }
+      }
+    }
+  },
+  "selector": {
+    "flow": {
+      "options": {
+        "spotting": "Schmierblutung",
+        "light": "Leicht",
+        "medium": "Mittel",
+        "heavy": "Stark",
+        "very_heavy": "Sehr stark"
+      }
+    }
+  }
+}

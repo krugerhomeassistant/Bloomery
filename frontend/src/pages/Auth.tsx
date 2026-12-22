@@ -1,3 +1,4 @@
+import LanguageSelect from '../components/LanguageSelect'
 import { useEffect, useState, type FormEvent } from 'react'
 import { api, type User } from '../api'
 import { useApp } from '../state'
@@ -5,7 +6,7 @@ import { Logo } from '../components/ui'
 import { t } from '../i18n'
 
 export default function Auth() {
-  const { setUser } = useApp()
+  const { setUser, lang } = useApp()
   const [regOpen, setRegOpen] = useState(false)
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [f, setF] = useState({ username: '', password: '', display_name: '' })
@@ -24,7 +25,7 @@ export default function Auth() {
     setBusy(true)
     setErr('')
     try {
-      setUser(await api<User>(`/api/auth/${mode}`, { body: f, today: false }))
+      setUser(await api<User>(`/api/auth/${mode}`, { body: mode === 'register' ? { ...f, lang } : f, today: false }))
     } catch (e: any) {
       setErr(e.message)
     } finally {
@@ -35,6 +36,9 @@ export default function Auth() {
   return (
     <div className="flex min-h-full flex-col items-center justify-center bg-gradient-to-b from-pink-100 to-canvas px-6 py-10">
       <div className="w-full max-w-sm">
+        <div className="mb-3 flex justify-end">
+          <LanguageSelect />
+        </div>
         <div className="mb-8 flex flex-col items-center gap-3 text-center">
           <Logo size={72} />
           <h1 className="text-3xl font-black">{t('Bloomery')}</h1>

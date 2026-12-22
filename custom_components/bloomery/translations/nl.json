@@ -1,0 +1,218 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Bloomery koppelen",
+        "description": "Open in Bloomery **Profiel → Home Assistant & agenda**, tik op **Feed maken** en plak de integratie-URL hier.",
+        "data": {
+          "url": "Integratie-URL"
+        },
+        "data_description": {
+          "url": "Lijkt op http://your-server:8420/api/ha/…"
+        }
+      },
+      "reconfigure": {
+        "title": "Bloomery-koppeling bijwerken",
+        "description": "Plak de nieuwe integratie-URL uit Bloomery (nodig na het tikken op **Nieuwe token**).",
+        "data": {
+          "url": "Integratie-URL"
+        },
+        "data_description": {
+          "url": "Lijkt op http://your-server:8420/api/ha/…"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Bloomery-koppeling gewijzigd",
+        "description": "De integratie-URL werkt niet meer (die is uitgeschakeld of er is een nieuwe token aangemaakt). Plak de huidige URL uit Bloomery → Profiel → Home Assistant & agenda.",
+        "data": {
+          "url": "Integratie-URL"
+        },
+        "data_description": {
+          "url": "Lijkt op http://your-server:8420/api/ha/…"
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Dat lijkt niet op een Bloomery-integratie-URL (…/api/ha/TOKEN).",
+      "invalid_token": "Deze koppeling is niet meer actief. Maak een nieuwe aan in Bloomery.",
+      "cannot_connect": "Bloomery is niet bereikbaar op dat adres vanuit Home Assistant."
+    },
+    "abort": {
+      "already_configured": "Dit Bloomery-account is al ingesteld.",
+      "reconfigure_successful": "Koppeling bijgewerkt.",
+      "unique_id_mismatch": "Deze koppeling hoort bij een ander Bloomery-account.",
+      "reauth_successful": "Koppeling bijgewerkt."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Status"
+      },
+      "cycle_day": {
+        "name": "Cyclusdag"
+      },
+      "phase": {
+        "name": "Fase",
+        "state": {
+          "menstrual": "Menstruatie",
+          "follicular": "Folliculaire fase",
+          "fertile": "Vruchtbare periode",
+          "ovulation": "Ovulatie",
+          "luteal": "Luteale fase"
+        }
+      },
+      "days_until_period": {
+        "name": "Dagen tot menstruatie"
+      },
+      "next_period": {
+        "name": "Volgende menstruatie"
+      },
+      "ovulation": {
+        "name": "Ovulatie"
+      },
+      "pregnancy_chance": {
+        "name": "Kans op zwangerschap",
+        "state": {
+          "low": "Laag",
+          "medium": "Gemiddeld",
+          "high": "Hoog"
+        }
+      },
+      "life_stage": {
+        "name": "Levensfase",
+        "state": {
+          "cycle": "Cyclus",
+          "pregnancy": "Zwangerschap",
+          "perimenopause": "Perimenopauze"
+        }
+      },
+      "pregnancy_week": {
+        "name": "Zwangerschapsweek"
+      },
+      "due_date": {
+        "name": "Uitgerekende datum"
+      },
+      "cycle_length": {
+        "name": "Cyclusduur"
+      },
+      "period_length": {
+        "name": "Menstruatieduur"
+      }
+    },
+    "binary_sensor": {
+      "period": {
+        "name": "Menstruatie"
+      },
+      "fertile_window": {
+        "name": "Vruchtbare periode"
+      }
+    },
+    "calendar": {
+      "periods": {
+        "name": "Menstruaties"
+      },
+      "fertile_windows": {
+        "name": "Vruchtbare periodes"
+      },
+      "ovulation_days": {
+        "name": "Ovulatie"
+      }
+    }
+  },
+  "exceptions": {
+    "feed_revoked": {
+      "message": "De Bloomery-integratie-URL is niet meer actief. Maak een nieuwe aan in Bloomery en werk de integratie bij."
+    },
+    "cannot_connect": {
+      "message": "Bloomery niet bereikbaar: {error}"
+    },
+    "entry_not_loaded": {
+      "message": "Deze Bloomery-vermelding is niet geladen."
+    },
+    "no_api_key": {
+      "message": "Voeg je Bloomery API-sleutel toe in de opties van de integratie (Configureren) om vanuit Home Assistant te loggen."
+    },
+    "invalid_api_key": {
+      "message": "Bloomery heeft de API-sleutel geweigerd. Maak een nieuwe aan in Bloomery en werk de opties van de integratie bij."
+    },
+    "rejected": {
+      "message": "Bloomery kon dat niet noteren: {error}"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Noteren via Home Assistant",
+        "description": "Plak de API-sleutel uit Bloomery → Profiel → Snelkoppelingen & automatiseringen om de acties *Menstruatie start noteren* en *Noteren* te gebruiken. Laat hem leeg om de acties uit te schakelen.",
+        "data": {
+          "api_key": "API-sleutel"
+        },
+        "data_description": {
+          "api_key": "Laat Home Assistant logs aan Bloomery toevoegen. Hij kan niets uitlezen of verwijderen."
+        }
+      }
+    },
+    "error": {
+      "invalid_api_key": "Bloomery heeft deze API-sleutel niet geaccepteerd.",
+      "cannot_connect": "Bloomery is niet bereikbaar op dat adres vanuit Home Assistant."
+    }
+  },
+  "services": {
+    "log_period_start": {
+      "name": "Menstruatie start noteren",
+      "description": "Markeert het begin van een menstruatie (en de verwachte komende dagen), net als Menstruatie noteren tikken in de app.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Bloomery-account",
+          "description": "Voor welk Bloomery-account moet worden genoteerd."
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Dag om voor te noteren. Standaard is dat vandaag."
+        }
+      }
+    },
+    "log": {
+      "name": "Noteer",
+      "description": "Voegt symptomen, stemmingen en andere items toe aan een dag, zonder iets weg te halen dat al is genoteerd.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Bloomery-account",
+          "description": "Voor welk Bloomery-account moet worden genoteerd."
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Dag om voor te noteren. Standaard is dat vandaag."
+        },
+        "items": {
+          "name": "Items",
+          "description": "Symptomen, stemmingen en meer op naam of id, bijv. krampen, Hoofdpijn of mood:sad."
+        },
+        "flow": {
+          "name": "Bloedverlies",
+          "description": "Bloedverlies voor die dag."
+        },
+        "temperature": {
+          "name": "Temperatuur",
+          "description": "Ochtendtemperatuur in °C: basaal (thermometer) of pols/huid (bijv. Apple Watch). Gebruik één bron per cyclus."
+        },
+        "note": {
+          "name": "Notitie",
+          "description": "Tekst die aan de notities van die dag wordt toegevoegd."
+        }
+      }
+    }
+  },
+  "selector": {
+    "flow": {
+      "options": {
+        "spotting": "Spotting",
+        "light": "Licht",
+        "medium": "Gemiddeld",
+        "heavy": "Zwaar",
+        "very_heavy": "Zeer zwaar"
+      }
+    }
+  }
+}
