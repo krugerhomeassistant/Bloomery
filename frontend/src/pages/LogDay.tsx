@@ -9,6 +9,7 @@ import { useApp } from '../state'
 import {
   defaults,
   groupsFor,
+  sectionsFor,
   PreferenceEditor,
   type Preferences,
   type Group,
@@ -151,10 +152,8 @@ export default function LogDay() {
     setLog({ ...log, tags: { ...tags, [cat]: [...cur] } })
   }
 
-  const groups = catalog ? groupsFor(catalog, tags, prefs.categoryOrder) : []
-  // Ratings follow flow even when categories are reordered or filtered.
-  const sections: (Group | 'ratings')[] = [...groups]
-  sections.splice(groups.findIndex(group => group.id === 'flow') + 1, 0, 'ratings')
+  const groups = catalog ? groupsFor(catalog, tags) : []
+  const sections = sectionsFor(groups, prefs.categoryOrder)
   const query = q.trim().toLowerCase()
   const selected = (cat: string, id: string) =>
     cat === 'flow' ? log?.flow === id : cat === 'spotting' ? spotting : !!log?.tags[cat]?.includes(id)
@@ -266,7 +265,7 @@ export default function LogDay() {
     >
       {config ? (
         <PreferenceEditor
-          groups={groups}
+          sections={sections}
           prefs={prefs}
           done={(p) => {
             setPrefs(p)
@@ -297,8 +296,41 @@ export default function LogDay() {
                 {favorites}
               </Section>
             )}
-            {sections.map((group) => {
-              if (group === 'ratings') return <DailyRatings key="ratings" log={log} update={setLog} query={query} />
+            {sections.map(({ id, group }) => {
+              if (id === 'ratings') return <DailyRatings key="ratings" log={log} update={setLog} query={query} />
+              if (!group) return query ? null : (
+                <div key="measurements" className="card space-y-3 p-4">
+                  <h3 className="font-extrabold">{t('Measurements')}</h3>
+                  <Num
+                    label={t('Basal temperature ({u})', { u: F ? '°F' : '°C' })}
+                    value={nums.temperature}
+                    step="0.01"
+                    placeholder={F ? '97.7' : '36.5'}
+                    onChange={(v) => setNums({ ...nums, temperature: v })}
+                  />
+                  <Num
+                    label={t('Weight ({u})', { u: LBS ? 'lb' : 'kg' })}
+                    value={nums.weight}
+                    step="0.1"
+                    onChange={(v) => setNums({ ...nums, weight: v })}
+                  />
+                  <Num
+                    label={t('Water (ml)')}
+                    value={nums.water}
+                    step="50"
+                    onChange={(v) => setNums({ ...nums, water: v })}
+                  />
+                  <div>
+                    <div className="mb-1 text-sm font-bold text-muted">{t('Notes')}</div>
+                    <textarea
+                      className="input min-h-24"
+                      value={log.notes ?? ''}
+                      placeholder={t('Anything else worth remembering?')}
+                      onChange={(e) => setLog({ ...log, notes: e.target.value })}
+                    />
+                  </div>
+                </div>
+              )
               const cat = group.id
               const hidden = prefs.hiddenCategories.includes(cat)
               const items = group.items.filter((i) => {
@@ -365,39 +397,6 @@ export default function LogDay() {
             })}
 
             {query && <p className="hidden py-6 text-center text-muted only:block">{t('No matching options')}</p>}
-            {!query && (
-              <div className="card space-y-3 p-4">
-                <h3 className="font-extrabold">{t('Measurements')}</h3>
-                <Num
-                  label={t('Basal temperature ({u})', { u: F ? '°F' : '°C' })}
-                  value={nums.temperature}
-                  step="0.01"
-                  placeholder={F ? '97.7' : '36.5'}
-                  onChange={(v) => setNums({ ...nums, temperature: v })}
-                />
-                <Num
-                  label={t('Weight ({u})', { u: LBS ? 'lb' : 'kg' })}
-                  value={nums.weight}
-                  step="0.1"
-                  onChange={(v) => setNums({ ...nums, weight: v })}
-                />
-                <Num
-                  label={t('Water (ml)')}
-                  value={nums.water}
-                  step="50"
-                  onChange={(v) => setNums({ ...nums, water: v })}
-                />
-                <div>
-                  <div className="mb-1 text-sm font-bold text-muted">{t('Notes')}</div>
-                  <textarea
-                    className="input min-h-24"
-                    value={log.notes ?? ''}
-                    placeholder={t('Anything else worth remembering?')}
-                    onChange={(e) => setLog({ ...log, notes: e.target.value })}
-                  />
-                </div>
-              </div>
-            )}
           </div>
           <div className="shrink-0 border-t border-line bg-canvas px-4 pb-safe pt-2">
             {err && (

@@ -225,3 +225,27 @@ def test_rating_conflicts_and_privacy(client):
         res = client.get(url)
         assert res.is_success
         assert all(f'"{key}"' not in res.text for key in tags)
+
+
+@pytest.mark.parametrize("order", [["custom", "flow"], ["measurements", "custom", "flow", "spotting", "ratings"]])
+def test_section_order_roundtrip(client, order):
+    path = "/api/tracking-preferences"
+    prefs = {"categoryOrder": order, "hiddenCategories": ["flow"], "favorites": ["symptoms:cramps"], "hiddenItems": []}
+    assert client.put(path, json=prefs).json() == prefs
+    export = client.get("/api/export").json()
+    assert export["tracking_preferences"] == prefs
+    other = TestClient(app)
+    assert other.post("/api/auth/register", json={"username": "second", "password": "testing1234"}).is_success
+    assert other.get(path).json()["categoryOrder"] == []
+    assert other.post("/api/import", json=export).is_success
+    assert other.get(path).json() == prefs
+    assert other.delete(path).json()["categoryOrder"] == []
+    assert client.get(path).json() == prefs
+    for invalid in (
+        {"categoryOrder": ["unknown"]},
+        {"hiddenCategories": ["ratings"]},
+        {"favorites": ["measurements:water"]},
+    ):
+        assert client.put(path, json=invalid).status_code == 422
+        assert other.post("/api/import", json={"logs": [], "tracking_preferences": invalid}).status_code == 422
+    assert client.get(path).json() == prefs

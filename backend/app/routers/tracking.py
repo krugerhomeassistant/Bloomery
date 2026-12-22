@@ -427,7 +427,13 @@ def store_preferences(user, db, body):
         "custom": {tag.id for tag in owned(db, user)},
     }
     keys = {f"{category}:{v}" for category, items in options.items() for v in items}
-    if set(body.categoryOrder + body.hiddenCategories) - set(options) or set(body.hiddenItems + body.favorites) - keys:
+    # These sections have a position but no visibility or favourite settings.
+    sortable = set(options) | {"ratings", "measurements"}
+    if (
+        set(body.categoryOrder) - sortable
+        or set(body.hiddenCategories) - set(options)
+        or set(body.hiddenItems + body.favorites) - keys
+    ):
         raise HTTPException(422, "Unknown tracking option")
     db.merge(Setting(key=f"tracking:{user.id}", value=body.model_dump_json()))
 
