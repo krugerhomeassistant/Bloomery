@@ -1,10 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { addDays, addMonths, eachDayOfInterval, endOfMonth, getDay, isAfter, isToday, parseISO, startOfMonth } from 'date-fns'
-import { format, t , N_ } from '../i18n'
+import { format, N_, t, weekdays } from '../i18n'
 import { Check, Plus } from 'lucide-react'
 import { api, iso, type DayInfo } from '../api'
 import { useApp, useFetch } from '../state'
+
+const CHANCE: Record<string, string> = {
+  low: N_('Low chance of pregnancy'),
+  medium: N_('Medium chance of pregnancy'),
+  high: N_('High chance of pregnancy'),
+}
 
 const PHASE_NAME: Record<string, string> = {
   menstrual: N_('Period'), follicular: N_('Follicular phase'), fertile: N_('Fertile window'), ovulation: N_('Ovulation day'), luteal: N_('Luteal phase'),
@@ -61,7 +67,7 @@ export default function Calendar() {
           )}
         </div>
         <div className="grid grid-cols-7 text-center text-xs font-bold text-muted">
-          {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => t(d)[0]).map((d, i) => <div key={i}>{d}</div>)}
+          {weekdays().map((day, i) => <div key={i} aria-label={day}>{day[0].toUpperCase()}</div>)}
         </div>
       </div>
 
@@ -128,7 +134,7 @@ export default function Calendar() {
                   </div>
                   <div className="text-sm">
                     {sel.phase && <span className={sel.phase === 'fertile' || sel.phase === 'ovulation' ? 'text-teal-500 font-bold' : sel.phase === 'menstrual' ? 'text-pink-500 font-bold' : 'text-muted'}>{t(PHASE_NAME[sel.phase])}{sel.predicted && sel.phase === 'menstrual' && sel.kind !== 'period' ? t(' (predicted)') : ''}</span>}
-                    {sel.chance && <span className="text-muted"> · {sel.chance} {t('chance of pregnancy')}</span>}
+                    {sel.chance && CHANCE[sel.chance] && <span className="text-muted"> · {t(CHANCE[sel.chance])}</span>}
                   </div>
                 </div>
                 <button onClick={() => openLog(selected)} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-pink-500 text-white shadow-lg shadow-pink-500/30" aria-label={t('Log')}>

@@ -12,7 +12,7 @@ from .. import feed as feed_mod
 from ..catalog import LABELS, VALID, catalog_json
 from ..cycles import symptom_heatmap, symptom_patterns
 from ..deps import SessionDep, TodayDep, UserDep, bc_config, build_engine
-from ..i18n import _, language
+from ..i18n import LANGS, _, language
 from ..models import BLEEDING, ChatMessage, DayLog, InsightCache, Setting, User, now
 from .auth import public_user
 
@@ -50,7 +50,14 @@ def update_profile(body: ProfileIn, user: UserDep, db: SessionDep):
 
 
 class LanguageIn(BaseModel):
-    lang: Literal["en", "af"]
+    lang: str
+
+    @field_validator("lang")
+    @classmethod
+    def supported(cls, value: str) -> str:
+        if value not in LANGS:
+            raise ValueError("Unsupported language")
+        return value
 
 
 @router.put("/language")

@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+- Add German, Danish, Dutch and Swedish to the app, notifications, reports and Home Assistant.
+- Share language settings across the app and server and validate translation keys and placeholders for every registered language.
+- Preserve existing English and Afrikaans Quick Log shortcuts when adding languages.
+
 ## [2.4.0] - 2026-10-30
 
 ### Added

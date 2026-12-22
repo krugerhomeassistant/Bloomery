@@ -1,3 +1,4 @@
+import type { Lang } from './i18n'
 import { format } from 'date-fns'
 
 export const iso = (d: Date) => format(d, 'yyyy-MM-dd')
@@ -48,7 +49,7 @@ export type User = {
   passkeys: number
   mode: LifeStage
   lmp: string | null
-  lang: 'en' | 'af'
+  lang: Lang
   words: [string, string][]
 }
 export type LifeStage = 'cycle' | 'pregnancy' | 'perimenopause'

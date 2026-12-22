@@ -18,9 +18,14 @@ python scripts/seed_demo.py http://localhost:8000
 
 Strings are written in English in the code and looked up by their exact text: `t('Hello {name}', { name })` in the frontend (`frontend/src/locales/<lang>.ts`) and `_('Hello {name}', name=...)` in the backend (`backend/app/locales/<lang>.py`). To add a language:
 
-1. Copy `locales/af.ts` and `locales/af.py`, translate the values (keep `{placeholders}` identical), register the code in `frontend/src/i18n.ts` and `backend/app/i18n.py`.
+1. Copy `locales/af.ts` and `locales/af.py`, translate the values (keep `{placeholders}` identical), register the language once in `backend/app/locales/languages.json`. Use a native name, BCP 47 locale, direction, day suffix, 12 month names and 7 weekday names starting on Monday. The current two-form messages support languages with singular and plural like English. Review additional plural categories and right-to-left layouts before enabling other languages.
 2. Copy `custom_components/bloomery/translations/en.json` to `<lang>.json` and translate it.
 3. `npm run i18n` and `python -m app.i18n` list anything still missing; CI fails on gaps.
+
+Run the frontend command from `frontend/` and the backend command from `backend/`.
+Use `node i18n-check.mjs --source` and `python -m app.i18n --source` for the English keys as JSON.
+Use `--lang af --dump` on either checker to list gaps in one language. Checkers exit nonzero for missing
+keys or incompatible placeholders. The backend tests also validate Home Assistant translations.
 
 ## Checks (same as CI)
 

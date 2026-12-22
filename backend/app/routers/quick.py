@@ -46,13 +46,29 @@ def _day(day: date | None, tz: str | None) -> date:
         raise HTTPException(422, f"Unknown time zone {tz!r}") from e
 
 
-# lookup by "cat:id", id, or label in any language (case-insensitive), in catalog order; "none" is too ambiguous
-_BY_NAME: dict[str, tuple[str, str]] = {}
-for _c in reversed(CATALOG):
-    for _i, _label, _emoji in _c["items"]:
-        if _i != "none":
-            for _name in (_i, _label, *(cat.get(_label, _label) for cat in CATALOGS.values())):
-                _BY_NAME[_name.lower()] = (_c["id"], _i)
+def _build_names(catalogs: dict[str, dict[str, str]]) -> dict[str, tuple[str, str]]:
+    # Keep the original English and Afrikaans shortcuts in catalog order, including shared test labels.
+    names: dict[str, tuple[str, str]] = {}
+    aliases: dict[str, set[tuple[str, str]]] = {}
+    for category in reversed(CATALOG):
+        for item, label, _emoji in category["items"]:
+            if item == "none":
+                continue
+            target = (category["id"], item)
+            for name in (item, label, catalogs["af"].get(label, label)):
+                names[name.lower()] = target
+            for code, catalog in catalogs.items():
+                if code != "af" and label in catalog:
+                    aliases.setdefault(catalog[label].lower(), set()).add(target)
+
+    # New translations cannot shadow existing commands. Ambiguous names require category:id.
+    for alias, choices in aliases.items():
+        if len(choices) == 1:
+            names.setdefault(alias, next(iter(choices)))
+    return names
+
+
+_BY_NAME = _build_names(CATALOGS)
 
 
 def resolve(name: str) -> tuple[str, str] | None:

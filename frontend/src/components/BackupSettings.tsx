@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { parseISO } from 'date-fns'
-import { format, t } from '../i18n'
+import { format, formatNumber, t } from '../i18n'
 import { CheckCircle2, Cloud, Download, HardDrive, RotateCcw, XCircle } from 'lucide-react'
 import { api } from '../api'
 import { Sheet } from './ui'
@@ -13,7 +13,7 @@ type Info = {
 }
 type Restore = { from: 'file'; file: Blob; name: string } | { from: 'cloud'; id: string; name: string } | { from: 'local'; name: string }
 
-const kb = (n: number) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`)
+const kb = (n: number) => (n > 1048576 ? `${formatNumber(n / 1048576, 1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`)
 const when = (iso: string) => format(parseISO(iso), 'd MMM yyyy, HH:mm')
 
 type Msg = { ok: boolean; text: string }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { addDays, getDay, parseISO } from 'date-fns'
-import { format, t } from '../i18n'
+import { format, t, weekdays } from '../i18n'
 import { Heart } from 'lucide-react'
 import { api, type Overview, type Pregnancy, type Status } from '../api'
 import { CycleRing } from '../components/CycleRing'
@@ -30,7 +30,7 @@ export default function SharePage({ token }: { token: string }) {
     <div className="mx-auto max-w-md px-4 pt-6 pb-10">
       <header className="mb-4 flex items-center gap-3 px-1">
         <Logo size={36} />
-        <div><div className="text-sm font-semibold text-muted">{t('Shared with you')}</div><h1 className="text-2xl font-black">{v.name}{t('\'s cycle')}</h1></div>
+        <div><div className="text-sm font-semibold text-muted">{t('Shared with you')}</div><h1 className="text-2xl font-black">{t("{name}'s cycle", { name: v.name })}</h1></div>
       </header>
 
       <CycleRing ov={{ ...v, luteal_length: 14, predicted_period_length: 5, uncertainty_days: 2, upcoming: [], mode: v.pregnancy ? 'pregnancy' : 'cycle', pregnancy: v.pregnancy ?? null, hormonal: !!v.hormonal } as Overview} />
@@ -48,7 +48,7 @@ export default function SharePage({ token }: { token: string }) {
           {v.next_period && <span className="text-muted">{t('Next period ~')}{format(parseISO(v.next_period), 'MMM d')}</span>}
         </div>
         <div className="grid grid-cols-7 gap-y-1.5 text-center text-xs font-bold text-muted">
-          {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => t(d)[0]).map((d, i) => <div key={i}>{d}</div>)}
+          {weekdays().map((day, i) => <div key={i} aria-label={day}>{day[0].toUpperCase()}</div>)}
           {Array.from({ length: offset }, (_, i) => <div key={`e${i}`} />)}
           {v.days.map((d, i) => (
             <div key={d.date} className="flex justify-center">

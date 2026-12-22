@@ -9,7 +9,7 @@ from sqlmodel import func, select
 
 from ..config import get_settings
 from ..deps import SessionDep, UserDep, hash_pw, life_stage, verify_pw
-from ..i18n import _, user_lang, user_words
+from ..i18n import LANGS, _, user_lang, user_words
 from ..models import Setting, User
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -19,6 +19,10 @@ class Credentials(BaseModel):
     username: str = Field(min_length=2, max_length=64)
     password: str = Field(min_length=8, max_length=256)
     display_name: str = ""
+
+
+class Registration(Credentials):
+    lang: str = "en"
 
 
 def registration_open(db) -> bool:
@@ -53,7 +57,7 @@ def status(request: Request, db: SessionDep):
 
 
 @router.post("/register")
-def register(body: Credentials, request: Request, db: SessionDep):
+def register(body: Registration, request: Request, db: SessionDep):
     if not registration_open(db):
         raise HTTPException(403, _("Registration is closed"))
     uname = body.username.strip().lower()
@@ -61,6 +65,9 @@ def register(body: Credentials, request: Request, db: SessionDep):
         raise HTTPException(409, _("Username taken"))
     u = User(username=uname, password_hash=hash_pw(body.password), display_name=body.display_name or body.username)
     db.add(u)
+    if body.lang in LANGS and body.lang != "en":
+        db.flush()
+        db.add(Setting(key=f"lang:{u.id}", value=json.dumps(body.lang)))
     db.commit()
     db.refresh(u)
     request.session["uid"] = u.id

@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { X, Minus, Plus } from 'lucide-react'
-import { t } from '../i18n'
+import { formatNumber, t } from '../i18n'
 
 export function Logo({ size = 40 }: { size?: number }) {
   return <img src="/icon.svg" width={size} height={size} alt="Bloomery" className="rounded-[28%]" />
@@ -94,8 +94,8 @@ export function LineChart({ points, color = '#FF4A7D', unit = '', height = 140 }
   const d = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(' ')
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full">
-      <text x={4} y={y(hi) + 4} fontSize="10" fill="currentColor" className="text-muted">{hi.toFixed(2)}{unit}</text>
-      <text x={4} y={y(lo) + 4} fontSize="10" fill="currentColor" className="text-muted">{lo.toFixed(2)}{unit}</text>
+      <text x={4} y={y(hi) + 4} fontSize="10" fill="currentColor" className="text-muted">{formatNumber(hi, 2)}{unit}</text>
+      <text x={4} y={y(lo) + 4} fontSize="10" fill="currentColor" className="text-muted">{formatNumber(lo, 2)}{unit}</text>
       <path d={`${d} L${x(points.length - 1)},${H - P} L${x(0)},${H - P} Z`} fill={color} opacity=".1" />
       <path d={d} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
       {points.map((p, i) => <circle key={p.date} cx={x(i)} cy={y(p.value)} r="3.5" fill="var(--color-card)" stroke={color} strokeWidth="2" />)}

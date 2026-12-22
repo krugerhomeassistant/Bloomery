@@ -157,7 +157,7 @@ export default function Profile() {
           <div className="flex items-center justify-between"><span className="flex items-center gap-2 font-semibold"><Moon size={18} /> {t('Theme')}</span>
             <Segmented value={theme} onChange={(v) => setTheme(v as any)} options={[['system', t('Auto')], ['light', t('Light')], ['dark', t('Dark')]]} /></div>
           <button className="flex w-full items-center justify-between text-left" onClick={() => setWordsOpen(true)}><span className="flex items-center gap-2 font-semibold"><Type size={18} /> {t('My words')}</span><span className="flex items-center gap-1 text-sm text-muted">{user.words.length || ''}<ChevronRight size={18} /></span></button>
-          <div className="flex items-center justify-between"><span className="flex items-center gap-2 font-semibold"><Languages size={18} /> {t('Language')}</span>
+          <div className="flex flex-wrap items-center justify-between gap-2"><span className="flex items-center gap-2 font-semibold"><Languages size={18} /> {t('Language')}</span>
             <Segmented value={lang} onChange={(v) => changeLang(v as Lang)} options={Object.entries(LANGS) as [string, string][]} /></div>
         </div>
       </Group>
@@ -343,7 +343,7 @@ function Row({ label, value, onClick, icon, danger }: { label: string; value?: s
 
 function Segmented({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: [string, string][] }) {
   return (
-    <div className="inline-flex rounded-full bg-pink-50 p-1">
+    <div className="inline-flex flex-wrap gap-1 rounded-2xl bg-pink-50 p-1">
       {options.map(([v, l]) => (
         <button key={v} onClick={() => onChange(v)}
           className={`rounded-full px-3 py-1.5 text-sm font-bold transition ${value === v ? 'bg-pink-500 text-white shadow' : 'text-muted'}`}>{l}</button>

@@ -87,3 +87,28 @@ def test_wrist_temperature_import_and_units():
         "/api/quick/log", json={"day": "2026-03-06", "temperature": 34.876, "temperature_unit": "ºC"}
     ).json()["ok"]
     assert owner.get("/api/logs/2026-03-06").json()["temperature"] == 34.88
+
+
+def test_legacy_test_names_keep_catalog_order():
+    from app.routers.quick import resolve
+
+    for result, label in (("negative", "Toets: negatief"), ("positive", "Toets: positief")):
+        assert resolve(label) == resolve(f"Test: {result}") == ("ovulation_test", result)
+        assert resolve(f"pregnancy_test:{result}") == ("pregnancy_test", result)
+
+
+def test_new_translations_cannot_shadow_shortcuts():
+    from app.i18n import CATALOGS
+    from app.routers.quick import _build_names
+
+    names = _build_names(
+        {
+            "af": CATALOGS["af"],
+            "x": {"Headache": "Krampe", "Cramps": "Shared", "Test: negative": "New test"},
+            "y": {"Headache": "SHARED", "Cramps": "Headache"},
+        }
+    )
+    assert names["krampe"] == ("symptoms", "cramps")
+    assert names["headache"] == ("symptoms", "headache")
+    assert "shared" not in names
+    assert "new test" not in names

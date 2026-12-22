@@ -308,7 +308,7 @@ Linting, Home Assistant tests and the release process are in [CONTRIBUTING.md](C
 - [x] Partner sharing (read-only link)
 - [x] Home Assistant integration (HACS) + calendar feed
 - [x] Streaming AI replies
-- [x] Translations: English and Afrikaans (add yours, see [CONTRIBUTING.md](CONTRIBUTING.md#translations))
+- [x] Translations: English, Afrikaans, German, Danish, Dutch and Swedish (add yours, see [CONTRIBUTING.md](CONTRIBUTING.md#translations))
 
 Ideas and bug reports are welcome. [Open an issue](https://github.com/krugerhomeassistant/Bloomery/issues).
 

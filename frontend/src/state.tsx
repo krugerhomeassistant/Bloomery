@@ -1,6 +1,6 @@
 import { Fragment, createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { api, type Catalog, type User } from './api'
-import { N_, getLang, setLang, setWords, swap, type Lang } from './i18n'
+import { N_, getLang, loadLanguage, setLang, setWords, swap, type Lang } from './i18n'
 
 type Ctx = {
   user: User | null
@@ -26,6 +26,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [catalog, setCatalog] = useState<Catalog | null>(null)
   const [lang, setLangState] = useState<Lang>(getLang)
+  const [ready, setReady] = useState<Lang | null>(null)
   const [version, setVersion] = useState(0)
   const [logDay, openLog] = useState<string | null>(null)
   const [theme, setThemeState] = useState<Theme>(() => (localStorage.getItem('theme') as Theme) || 'system')
@@ -39,8 +40,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // the account's language wins once signed in; before that the browser's / last used one applies
   useEffect(() => {
-    if (user?.lang && user.lang !== getLang()) { setLang(user.lang); setLangState(user.lang) }
+    if (user?.lang) setLangState(user.lang)
   }, [user?.lang])
+  useEffect(() => {
+    let active = true
+    loadLanguage(lang).then(() => {
+      if (!active) return
+      setLang(lang)
+      setReady(lang)
+    }).catch(() => {
+      if (active) setLangState('en')
+    })
+    return () => { active = false }
+  }, [lang])
   const [wordsKey, setWordsKey] = useState('')  // re-render everything when the user's own words change
   useEffect(() => {
     const k = JSON.stringify(user?.words ?? [])
@@ -48,12 +60,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [user?.words, wordsKey])
   const wk = wordsKey === '[]' ? '' : wordsKey
   const changeLang = (l: Lang) => {
-    setLang(l)
-    setLangState(l)
-    if (user) api('/api/language', { method: 'PUT', body: { lang: l }, today: false }).then(() => setUser({ ...user, lang: l })).catch(() => {})
+    if (!user) { setLangState(l); return }
+    api<User>('/api/language', { method: 'PUT', body: { lang: l }, today: false })
+      .then(saved => setUser(current => current?.id === saved.id ? { ...current, lang: saved.lang } : current))
+      .catch(e => alert(e.message))
   }
   useEffect(() => {
-    api<Catalog>(`/api/catalog?lang=${lang}`, { today: false }).then(setCatalog).catch(() => {})
+    let active = true
+    setCatalog(null)
+    api<Catalog>(`/api/catalog?lang=${lang}`, { today: false }).then(c => { if (active) setCatalog(c) }).catch(() => {})
+    return () => { active = false }
   }, [lang])
   // symptom / mood names come from the server catalog, so the user's words are applied here too
   const shownCatalog = catalog && (wk
@@ -75,6 +91,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setThemeState(t)
   }
 
+  if (ready !== lang) return null
   return (
     <AppCtx.Provider value={{ user, setUser, catalog: shownCatalog, version, bump, logDay, openLog, lang, changeLang, theme, setTheme, toast, notify }}>
       <Fragment key={lang + wk}>{children}</Fragment>
