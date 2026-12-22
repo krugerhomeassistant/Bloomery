@@ -472,9 +472,113 @@ def save_actions(body: QuickActions, profile: int, user: UserDep, db: SessionDep
     return body
 
 
+class CheckInOptions(BaseModel, extra="forbid"):
+    mode: Literal["off", "paused", "active"] = "off"
+    interval: Literal[1, 2, 7] = 1
+    topics: list[Action] = Field(default=["energy", "mood", "sleep"], min_length=1, max_length=3)
+
+    @field_validator("topics")
+    @classmethod
+    def unique(cls, topics):
+        if len(set(topics)) != len(topics):
+            raise ValueError("Duplicate topic")
+        return topics
+
+
+class CheckInState(BaseModel):
+    options: CheckInOptions = CheckInOptions()
+    start: date
+    day: date
+    skipped: list[Action] = []
+    done: bool = False
+
+
+def check_state(user, db, today):
+    row = db.get(Setting, f"checkins:{user.id}")
+    state = CheckInState.model_validate_json(row.value) if row else CheckInState(start=today, day=today)
+    if state.day != today:
+        state.day, state.skipped, state.done = today, [], False
+    return state
+
+
+def store_check(user, db, state):
+    db.merge(Setting(key=f"checkins:{user.id}", value=state.model_dump_json()))
+
+
+def questions(state, prefs, log):
+    options = state.options
+    elapsed = (state.day - state.start).days
+    if state.done or options.mode != "active" or elapsed < 0 or elapsed % options.interval:
+        return []
+    topics = options.topics
+    offset = (elapsed // options.interval) % len(topics)
+    result = []
+    for key in topics[offset:] + topics[:offset]:
+        if key in state.skipped or key in prefs.hiddenCategories:
+            continue
+        if key == "mood" and all(f"mood:{v}" in prefs.hiddenItems for v in VALID[key]):
+            continue
+        if log and (log.tags.get(key) or (key == "sleep" and log.sleep_hours is not None)):
+            continue
+        result.append(key)
+    return result
+
+
+@router.get("/check-ins")
+def check_ins(profile: int, user: UserDep, db: SessionDep, today: TodayDep):
+    if profile != user.id:
+        raise HTTPException(409, "Profile changed")
+    state = check_state(user, db, today)
+    choices = questions(state, preferences(user, db), _get_log(db, user, today))
+    return {"day": today, "options": state.options, "topic": choices[0] if choices else None, "more": len(choices) > 1}
+
+
+@router.put("/check-ins")
+def configure_checks(body: CheckInOptions, profile: int, user: UserDep, db: SessionDep, today: TodayDep):
+    if profile != user.id:
+        raise HTTPException(409, "Profile changed")
+    db.connection().exec_driver_sql("BEGIN IMMEDIATE")
+    state = check_state(user, db, today)
+    if state.options.mode != "active" or body.interval != state.options.interval:
+        state.start = today
+    state.options = body
+    store_check(user, db, state)
+    db.commit()
+    return body
+
+
+def current_question(user, db, today, key, prefs, log):
+    state = check_state(user, db, today)
+    if questions(state, prefs, log)[:1] != [key]:
+        raise HTTPException(409, "Question changed")
+    return state
+
+
+@router.post("/check-ins/{day}/{topic}/{operation}")
+def skip_check(
+    day: date,
+    topic: Action,
+    operation: Literal["skip", "hide"],
+    profile: int,
+    user: UserDep,
+    db: SessionDep,
+    today: TodayDep,
+):
+    if profile != user.id or day != today:
+        raise HTTPException(409, "Profile or day changed")
+    db.connection().exec_driver_sql("BEGIN IMMEDIATE")
+    state = current_question(user, db, today, topic, preferences(user, db), _get_log(db, user, day))
+    state.skipped.append(topic)
+    state.done = operation == "hide"
+    store_check(user, db, state)
+    db.commit()
+    return {"ok": True}
+
+
 class QuickEntry(BaseModel, extra="forbid"):
     profile: int
     action: Action
+    check_in: bool = False
     revision: str | None
     values: list[str] = Field(max_length=50)
     sleep_hours: float | None = Field(None, ge=0, le=24)
@@ -490,14 +594,19 @@ def quick_entry(day: date, body: QuickEntry, user: UserDep, db: SessionDep, toda
     if (
         day != today
         or body.profile != user.id
-        or not actions.enabled
-        or key not in actions.order
+        or (not body.check_in and (not actions.enabled or key not in actions.order))
         or key in prefs.hiddenCategories
     ):
         raise HTTPException(409, "Action unavailable")
     log = _get_log(db, user, day)
     if (log.updated_at.isoformat() if log else None) != body.revision:
         raise HTTPException(409, "Entry changed")
+    if body.check_in:
+        state = current_question(user, db, today, key, prefs, log)
+        if not body.values and (key != "sleep" or body.sleep_hours is None):
+            raise HTTPException(422, "Missing answer")
+        state.done = True
+        store_check(user, db, state)
     log = log or DayLog(user_id=user.id, day=day)
     allowed = LEVELS if key == "energy" else VALID[key]
     if set(body.values) - allowed or (key == "energy" and len(body.values) > 1):

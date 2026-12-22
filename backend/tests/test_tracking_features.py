@@ -359,3 +359,40 @@ def test_quick_visibility(client):
     assert client.patch(path, json={**body, "values": ["woke_tired"]}).status_code == 422
     assert client.patch(path, json={**body, "values": [], "sleep_hours": 0}).is_success
     assert client.get(path).json()["tags"] == {"sleep": ["woke_rested"]}
+
+
+def test_check_ins(client):
+    uid = client.get("/api/auth/me").json()["id"]
+    path = f"/api/check-ins?profile={uid}&today=2026-03-08"
+    log = "/api/logs/2026-03-08?today=2026-03-08"
+    assert client.get(path).json()["topic"] is None
+    assert client.put(path, json={"topics": []}).status_code == 422
+    assert client.put(path, json={"mode": "active", "interval": 2}).is_success
+    assert client.get(path).json()["topic"] == "energy"
+    assert client.get(path.replace("03-08", "03-09")).json()["topic"] is None
+    assert client.get(path.replace("03-08", "03-10")).json()["topic"] == "mood"
+    skip = path.replace("?", "/2026-03-08/energy/skip?")
+    assert client.post(skip).is_success
+    assert client.post(skip).status_code == 409
+    assert "updated_at" not in client.get(log).json()
+    assert client.get(path).json()["topic"] == "mood"
+    assert client.put(log, json={"tags": {"mood": ["calm"]}, "notes": "keep"}).is_success
+    assert client.get(path).json()["topic"] == "sleep"
+    body = {"profile": uid, "revision": None, "values": [], "action": "sleep", "sleep_hours": 0, "check_in": True}
+    assert client.patch(log, json=body).status_code == 409
+    body["revision"] = client.get(log).json()["updated_at"]
+    assert client.patch(log, json=body).is_success
+    assert client.get(path).json()["topic"] is None
+    saved = client.get(log).json()
+    assert saved["sleep_hours"] == 0 and saved["notes"] == "keep" and saved["tags"] == {"mood": ["calm"]}
+
+
+def test_check_ins_no_questions(client):
+    uid = client.get("/api/auth/me").json()["id"]
+    path = f"/api/check-ins?profile={uid}&today=2026-03-08"
+    assert client.put(path, json={"mode": "active"}).is_success
+    log = "/api/logs/2026-03-08?today=2026-03-08"
+    assert client.put(log, json={"tags": {"energy": ["0"]}, "sleep_hours": 0}).is_success
+    assert client.get(path).json()["topic"] == "mood"
+    assert client.put("/api/tracking-preferences", json={"hiddenCategories": ["mood"]}).is_success
+    assert client.get(path).json()["topic"] is None

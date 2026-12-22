@@ -54,7 +54,7 @@ export default function App() {
       <div className="mx-auto flex min-h-full max-w-md flex-col print:max-w-none">
         <main className="flex-1 pb-[var(--nav-h)]">
           <Routes>
-            <Route path="/" element={<Today />} />
+            <Route path="/" element={<Today locked={user.pin_set && locked} />} />
             <Route path="/calendar" element={<Calendar />} />
             <Route path="/insights" element={<Insights />} />
             <Route path="/assistant" element={<Assistant />} />

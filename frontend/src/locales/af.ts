@@ -1,6 +1,18 @@
 // Afrikaans. Keys are the exact English strings passed to t() / N_(); keep {placeholders} identical. `npm run i18n` lists any that are missing.
 // Native-speaker review welcome.
 export const STRINGS: Record<string, string> = {
+  "Short check-ins": "Kort vrae",
+  "Paused": "Gepauseer",
+  "Active": "Aktief",
+  "Every day": "Elke dag",
+  "Every other day": "Om die dag",
+  "Once a week": "Een keer per week",
+  "How is your energy today?": "Hoe is jou energie vandag?",
+  "How are you feeling today?": "Hoe voel jy vandag?",
+  "How did you sleep?": "Hoe het jy geslaap?",
+  "Change question": "Verander vraag",
+  "Hide for today": "Versteek vir vandag",
+  "Choose at least one topic.": "Kies ten minste een onderwerp.",
   "Conflicting selections. Review the daily log.": "Teenstrydige keuses. Gaan jou dagboek na.",
   "Quick actions": "Vinnige aksies",
   "Show quick actions": "Wys vinnige aksies",

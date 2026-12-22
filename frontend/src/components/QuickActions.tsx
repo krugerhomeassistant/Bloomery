@@ -9,8 +9,8 @@ import { scales } from './DailyRatings'
 import type { Preferences } from './TrackingPreferences'
 import { Sheet } from './ui'
 
-const keys = ['energy', 'mood', 'sleep'] as const
-type Key = typeof keys[number]
+export const keys = ['energy', 'mood', 'sleep'] as const
+export type Key = typeof keys[number]
 type Config = { enabled: boolean; order: Key[] }
 
 export default function QuickActions() {
@@ -94,7 +94,7 @@ export default function QuickActions() {
 }
 
 // Keep the opening snapshot stable even when another view refreshes.
-function Entry({ action, day, title, close }: { action: Key; day: string; title: string; close: () => void }) {
+export function Entry({ action, day, title, close, checkIn }: { checkIn?: boolean; action: Key; day: string; title: string; close: () => void }) {
   const { catalog, user, bump } = useApp()
   const [log, setLog] = useState<DayLog>()
   const [prefs, setPrefs] = useState<Preferences>()
@@ -143,7 +143,7 @@ function Entry({ action, day, title, close }: { action: Key; day: string; title:
     setBusy(true)
     try {
       await api('/api/logs/' + day, { method: 'PATCH', body: {
-        profile: user?.id, revision: log.updated_at ?? null, action, values,
+        check_in: checkIn, profile: user?.id, revision: log.updated_at ?? null, action, values,
         ...(sleep && duration ? { sleep_hours: next } : {}),
       } })
       close()
@@ -158,7 +158,7 @@ function Entry({ action, day, title, close }: { action: Key; day: string; title:
   return (
     <Sheet open title={title + ' · ' + format(parseISO(day), 'd MMM yyyy')} onClose={() => !busy && close()}>
       <fieldset disabled={busy} className="space-y-3 px-4 pb-5">
-        {stale || prefs?.hiddenCategories.includes(action) ?
+        {stale || (checkIn && (original.length > 0 || hours != null)) || prefs?.hiddenCategories.includes(action) ?
           <p role="alert">{t('This entry changed. Reopen it and check the new values.')}</p>
           : failed ? <p role="alert">{t('Could not load the calendar. Try again.')}</p>
           : log && prefs && <>

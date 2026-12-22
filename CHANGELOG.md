@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+- Offer optional, per-profile check-ins on Today with topic and frequency controls.
+
 - Preview, replace or remove a private profile picture. Only the cropped pixels are sent to the server.
 
 - Edit your display name in Profile without changing your sign-in name.

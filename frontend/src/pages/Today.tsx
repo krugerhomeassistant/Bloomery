@@ -1,3 +1,4 @@
+import CheckIns from '../components/CheckIns'
 import QuickActions from '../components/QuickActions'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -27,7 +28,7 @@ const PHASE: Record<string, { name: string; emoji: string; text: string }> = {
   luteal: { name: N_('Luteal phase'), emoji: '🌙', text: N_('PMS symptoms may show up this week.') },
 }
 
-export default function Today() {
+export default function Today({ locked }: { locked: boolean }) {
   const { user, openLog, bump } = useApp()
   const nav = useNavigate()
   const ov = useFetch<Overview>('/api/cycle/overview').data
@@ -105,6 +106,7 @@ export default function Today() {
           </button>
         )}
       </CycleRing>
+      {!locked && <CheckIns key={`checks-${user?.id}`} />}
 
       <SectionTitle>{t('My daily insights ·')} <span className="text-muted">{t('Today')}</span></SectionTitle>
       <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-2 [overflow-wrap:anywhere]">
