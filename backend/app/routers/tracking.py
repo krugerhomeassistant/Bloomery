@@ -40,6 +40,16 @@ class ProfileIn(BaseModel):
     weight_unit: Literal["kg", "lb"] | None = None
     onboarded: bool | None = None
 
+    @field_validator("display_name")
+    @classmethod
+    def validate_display_name(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        name = value.strip()
+        if not 1 <= len(name) <= 50:
+            raise ValueError("Enter a name with 1 to 50 characters.")
+        return name
+
 
 @router.put("/profile")
 def update_profile(body: ProfileIn, user: UserDep, db: SessionDep):

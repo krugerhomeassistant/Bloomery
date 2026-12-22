@@ -1,9 +1,10 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { Type, Languages, Bell, ChevronRight, Download, LogOut, Moon, Sparkles, Trash2, Upload, KeyRound, Lock, DatabaseBackup, Pill } from 'lucide-react'
+import { Pencil, Type, Languages, Bell, ChevronRight, Download, LogOut, Moon, Sparkles, Trash2, Upload, KeyRound, Lock, DatabaseBackup, Pill } from 'lucide-react'
 import { api, iso, type LifeStage, type Overview, type User } from '../api'
 import { LOCK_CHOICES, lockAfterMin, setLockAfter, useApp, useFetch } from '../state'
 import { SectionTitle, Sheet, Stepper } from '../components/ui'
 import { extractAppleHealth } from '../appleHealth'
+import ProfilePicture from '../components/ProfilePicture'
 import AiSettings from '../components/AiSettings'
 import NotifySettings from '../components/NotifySettings'
 import BackupSettings from '../components/BackupSettings'
@@ -19,7 +20,7 @@ const STAGE_HELP: Record<LifeStage, string> = {
   perimenopause: N_('Expects irregular cycles: wider prediction ranges, days since your last period and the 12-month menopause marker.'),
 }
 
-export default function Profile() {
+export default function Profile({ locked }: { locked: boolean }) {
   const { user, setUser, bump, theme, setTheme, lang, changeLang } = useApp()
   const ov = useFetch<Overview>('/api/cycle/overview').data
   const share = useFetch<{ token: string | null }>('/api/tokens/share')
@@ -107,15 +108,7 @@ export default function Profile() {
 
   return (
     <div className="px-4 pt-4 pb-10">
-      <div className="card flex items-center gap-4 p-5">
-        <div className="grid h-16 w-16 place-items-center rounded-full bg-gradient-to-br from-pink-300 to-pink-500 text-2xl font-black text-white">
-          {(user.display_name || user.username)[0]?.toUpperCase()}
-        </div>
-        <div>
-          <div className="text-xl font-black">{user.display_name}</div>
-          <div className="text-sm text-muted">@{user.username}</div>
-        </div>
-      </div>
+      <ProfileName user={user} save={save} locked={locked} />
 
       <SectionTitle>{t('Life stage')}</SectionTitle>
       <Group>
@@ -349,5 +342,73 @@ function Segmented({ value, onChange, options }: { value: string; onChange: (v: 
           className={`rounded-full px-3 py-1.5 text-sm font-bold transition ${value === v ? 'bg-pink-500 text-white shadow' : 'text-muted'}`}>{l}</button>
       ))}
     </div>
+  )
+}
+
+function ProfileName({ user, save, locked }: { user: User; locked: boolean; save: (patch: Partial<User>) => Promise<void> }) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const name = user.display_name || user.username
+  const trimmed = draft?.trim() ?? ''
+  const count = Array.from(trimmed).length
+  const invalid = count === 0 || count > 50
+  const cancel = () => {
+    if (busy) return
+    setDraft(null)
+    setError('')
+  }
+
+  return (
+    <section className="card p-4 [overflow-wrap:anywhere]">
+      <div className="flex items-center gap-3">
+        {!locked && <ProfilePicture key={user.id} userId={user.id} initial={Array.from(name)[0]?.toUpperCase()} />}
+        <div className="min-w-0 flex-1">
+          <div className="text-xl font-black"><bdi>{name}</bdi></div>
+          <div className="text-sm text-muted">@{user.username}</div>
+        </div>
+        {draft === null && (
+          <button type="button" className="grid size-11 shrink-0 place-items-center rounded-full bg-pink-100 text-pink-700"
+            aria-label={t('Edit') + ' · ' + t('Display name')} onClick={() => setDraft(user.display_name)}>
+            <Pencil size={18} />
+          </button>
+        )}
+      </div>
+      {draft !== null && (
+        <form className="mt-4 space-y-3" onKeyDown={e => {
+          if (e.key === 'Escape') cancel()
+        }} onSubmit={async e => {
+          e.preventDefault()
+          if (busy || invalid) return
+          setBusy(true)
+          setError('')
+          try {
+            await save({ display_name: trimmed })
+            setDraft(null)
+          } catch (e) {
+            setError((e as Error).message)
+          } finally {
+            setBusy(false)
+          }
+        }}>
+          <label className="block text-sm font-bold">
+            {t('Display name')}
+            <input autoFocus autoComplete="nickname" dir="auto" className="input mt-1 w-full text-base"
+              value={draft} disabled={busy} aria-invalid={invalid} aria-describedby="name-visibility name-validation"
+              onChange={e => { setDraft(e.target.value); setError('') }} />
+          </label>
+          <p id="name-validation" role="status" className="text-sm font-bold text-pink-800 empty:hidden dark:text-pink-200">
+            {invalid ? t('Enter a name with 1 to 50 characters.') : error}
+          </p>
+          <p id="name-visibility" className="text-sm">
+            {t('This name appears on the PIN screen and in existing shares. Your login name stays the same.')}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn-ghost flex-1 px-3" disabled={busy} onClick={cancel}>{t('Cancel')}</button>
+            <button type="submit" className="btn-primary flex-1 px-3" disabled={busy || invalid}>{t('Save')}</button>
+          </div>
+        </form>
+      )}
+    </section>
   )
 }

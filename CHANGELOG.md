@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+- Preview, replace or remove a private profile picture. Only the cropped pixels are sent to the server.
+
+- Edit your display name in Profile without changing your sign-in name.
+
 - Move daily ratings, measurements and categories independently in tracking preferences using drag handles or arrow buttons.
 
 - Keep the selected day compact and open calendar symbols, daily details and the cycle ring key on demand.

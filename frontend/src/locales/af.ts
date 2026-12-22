@@ -1,6 +1,18 @@
 // Afrikaans. Keys are the exact English strings passed to t() / N_(); keep {placeholders} identical. `npm run i18n` lists any that are missing.
 // Native-speaker review welcome.
 export const STRINGS: Record<string, string> = {
+  "Profile picture": "Profielbeeld",
+  "Choose picture": "Kies beeld",
+  "Change picture": "Verander beeld",
+  "Remove picture": "Verwyder beeld",
+  "Remove your profile picture?": "Verwyder jou profielbeeld?",
+  "Choose a valid JPEG, PNG or WebP image.": "Kies 'n geldige JPEG-, PNG- of WebP-beeld.",
+  "This file is too large. Choose an image up to 10 MiB.": "Hierdie lêer is te groot. Kies 'n beeld van hoogstens 10 MiB.",
+  "Could not load the picture. Try again.": "Kon nie die beeld laai nie. Probeer weer.",
+  "Could not save your changes. Try again.": "Kon nie jou veranderinge stoor nie. Probeer weer.",
+  "Display name": "Vertoonnaam",
+  "Enter a name with 1 to 50 characters.": "Voer 'n naam met 1 tot 50 karakters in.",
+  "This name appears on the PIN screen and in existing shares. Your login name stays the same.": "Hierdie naam verskyn op die PIN-skerm en via bestaande deelskakels. Jou aanmeldnaam bly dieselfde.",
   "Legend": "Legenda",
   "Logged day": "Gelogde dag",
   "Cycle days": "Siklusdae",

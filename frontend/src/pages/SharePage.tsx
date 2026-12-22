@@ -30,7 +30,7 @@ export default function SharePage({ token }: { token: string }) {
     <div className="mx-auto max-w-md px-4 pt-6 pb-10">
       <header className="mb-4 flex items-center gap-3 px-1">
         <Logo size={36} />
-        <div><div className="text-sm font-semibold text-muted">{t('Shared with you')}</div><h1 className="text-2xl font-black">{t("{name}'s cycle", { name: v.name })}</h1></div>
+        <div className="min-w-0 [overflow-wrap:anywhere]"><div className="text-sm font-semibold text-muted">{t('Shared with you')}</div><h1 className="text-2xl font-black">{t("{name}'s cycle", { name: v.name })}</h1></div>
       </header>
 
       <CycleRing ov={{ ...v, luteal_length: 14, predicted_period_length: 5, uncertainty_days: 2, upcoming: [], mode: v.pregnancy ? 'pregnancy' : 'cycle', pregnancy: v.pregnancy ?? null, hormonal: !!v.hormonal } as Overview} />

@@ -58,7 +58,7 @@ export default function App() {
             <Route path="/calendar" element={<Calendar />} />
             <Route path="/insights" element={<Insights />} />
             <Route path="/assistant" element={<Assistant />} />
-            <Route path="/profile" element={<Profile />} />
+            <Route path="/profile" element={<Profile locked={user.pin_set && locked} />} />
             <Route path="/report" element={<Report />} />
             <Route path="*" element={<Navigate to="/" />} />
           </Routes>

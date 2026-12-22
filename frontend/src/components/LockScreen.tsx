@@ -37,9 +37,9 @@ export default function LockScreen({ onUnlock }: { onUnlock: () => void }) {
   const logout = async () => { await api('/api/auth/logout', { method: 'POST', today: false }).catch(() => {}); setUser(null) }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-canvas px-8 pb-safe">
+    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center-safe overflow-y-auto bg-canvas px-8 pb-safe">
       <Logo size={56} />
-      <h1 className="mt-4 text-xl font-black">{t('Hi')} {user?.display_name}{t(', enter your PIN')}</h1>
+      <h1 className="mt-4 max-w-full text-center text-xl font-black [overflow-wrap:anywhere]">{t('Hi')} <bdi>{user?.display_name}</bdi>{t(', enter your PIN')}</h1>
       <div className="my-8 flex gap-4">
         {[0, 1, 2, 3].map((i) => <span key={i} className={`h-4 w-4 rounded-full border-2 border-pink-500 ${i < pin.length ? 'bg-pink-500' : ''}`} />)}
       </div>

@@ -55,9 +55,9 @@ export default function Today() {
       <header className="mb-2 flex items-center justify-between px-1">
         <div>
           <div className="text-sm font-semibold text-muted">{format(new Date(), 'EEEE, MMMM d')}</div>
-          <h1 className="text-2xl font-black">{t('Hi,')} {user?.display_name}</h1>
+          <h1 className="line-clamp-2 text-2xl font-black [overflow-wrap:anywhere]">{t('Hi,')} <bdi>{user?.display_name}</bdi></h1>
         </div>
-        <button onClick={() => nav('/calendar')} className="grid h-11 w-11 place-items-center rounded-full bg-card shadow-sm" aria-label={t('Calendar')}>
+        <button onClick={() => nav('/calendar')} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-card shadow-sm" aria-label={t('Calendar')}>
           <CalendarDays size={20} className="text-pink-500" />
         </button>
       </header>

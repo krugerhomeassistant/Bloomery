@@ -249,3 +249,57 @@ def test_section_order_roundtrip(client, order):
         assert client.put(path, json=invalid).status_code == 422
         assert other.post("/api/import", json={"logs": [], "tracking_preferences": invalid}).status_code == 422
     assert client.get(path).json() == prefs
+
+
+def test_display_name_changes_only_presentation(client):
+    before = client.get("/api/auth/me").json()
+    for name in ("", "  \t ", "a" * 51):
+        assert client.put("/api/profile", json={"display_name": name}).status_code == 422
+    assert client.get("/api/auth/me").json() == before
+    name = "🌷" * 50
+    patch = {"display_name": f"  {name}  ", "username": "different", "is_owner": False}
+    assert client.put("/api/profile", json=patch).json() == {**before, "display_name": name}
+    assert client.post("/api/auth/logout").is_success
+    login = client.post("/api/auth/login", json={"username": before["username"], "password": "testing1234"})
+    assert login.json() == {**before, "display_name": name}
+    for kind in ("share", "ha"):
+        assert client.get(f"/api/tokens/{kind}").json() == {"token": None}
+
+
+def test_private_profile_picture(client):
+    url = "/api/profile/picture"
+    owner = client.get("/api/auth/me").json()
+    headers = {"X-Profile-Id": str(owner["id"]), "Content-Type": "application/octet-stream"}
+    first = bytes([20, 70, 180, 255]) * (192 * 192)
+    second = bytes([160, 90, 50, 255]) * (192 * 192)
+    other = TestClient(app)
+    assert other.get(url, headers=headers).status_code == 401
+    assert other.put(url, headers=headers, content=first).status_code == 401
+    assert other.delete(url, headers=headers).status_code == 401
+    assert client.get(url, headers=headers).status_code == 204
+    assert client.put(url, headers=headers, content=first).status_code == 204
+    assert client.put(url, headers=headers, content=first[:-1]).status_code == 422
+    assert client.put(url, headers=headers, content=first + b"x").status_code == 413
+    assert client.put(url, headers={**headers, "Content-Type": "image/png"}, content=first).status_code == 415
+    picture = client.get(url, headers=headers)
+    assert picture.content == first
+    assert picture.headers["cache-control"] == "no-store"
+    assert client.get("/api/auth/me").json() == owner
+    assert "picture" not in client.get("/api/export").text
+
+    account = other.post("/api/auth/register", json={"username": "other", "password": "testing1234"}).json()
+    own = {**headers, "X-Profile-Id": str(account["id"])}
+    assert other.get(url, headers=headers).status_code == 409
+    assert other.put(url, headers=headers, content=second).status_code == 409
+    assert other.delete(url, headers=headers).status_code == 409
+    assert other.get(url, headers=own).status_code == 204
+    assert other.put(url, headers=own, content=second).is_success
+    assert client.get(url, headers=headers).content == first
+    assert client.put(url, headers=headers, content=second).is_success
+    assert client.get(url, headers=headers).content == second
+    assert client.delete(url, headers=headers).is_success
+    assert client.get(url, headers=headers).status_code == 204
+    assert other.get(url, headers=own).content == second
+    assert other.delete("/api/account").is_success
+    fresh = other.post("/api/auth/register", json={"username": "fresh", "password": "testing1234"}).json()
+    assert other.get(url, headers={"X-Profile-Id": str(fresh["id"])}).status_code == 204
