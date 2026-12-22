@@ -160,6 +160,7 @@ def test_german_dates_and_quick_log():
         assert fmt_date(date(2026, 3, 5), weekday=True, year=True) == "Do. 5. März 2026"
         assert _("Period") == "Periode"
         assert catalog_json()["flow"][0]["label"] == "Schmierblutung"
+        assert catalog_json()["flow"][-1]["label"] == "Sehr stark"
         assert resolve("Krämpfe") == resolve("cramps") == ("symptoms", "cramps")
         assert resolve("symptoms:cramps") == ("symptoms", "cramps")
     assert _("Period") == "Period"
@@ -196,7 +197,8 @@ def test_danish_display_and_quick_log():
         assert plural(2, "{n} day", "{n} days") == "2 dage"
         assert resolve("Kramper") == resolve("cramps") == ("symptoms", "cramps")
         assert resolve("Ledsmerter") == ("symptoms", "joint_pain")
-        assert [f["label"] for f in catalog_json()["flow"]] == ["Pletblødning", "Let", "Moderat", "Kraftig"]
+        labels = [f["label"] for f in catalog_json()["flow"]]
+        assert labels == ["Pletblødning", "Let", "Moderat", "Kraftig", "Meget kraftig"]
 
 
 def test_dutch_display_and_quick_log():
@@ -212,7 +214,8 @@ def test_dutch_display_and_quick_log():
         assert plural(2, "{n} day", "{n} days") == "2 dagen"
         assert resolve("Krampen") == resolve("cramps") == ("symptoms", "cramps")
         assert resolve("Gewrichtspijn") == ("symptoms", "joint_pain")
-        assert [f["label"] for f in catalog_json()["flow"]] == ["Spotting", "Licht", "Gemiddeld", "Zwaar"]
+        labels = [f["label"] for f in catalog_json()["flow"]]
+        assert labels == ["Spotting", "Licht", "Gemiddeld", "Zwaar", "Zeer zwaar"]
 
 
 def test_swedish_display_and_quick_log():
@@ -228,4 +231,5 @@ def test_swedish_display_and_quick_log():
         assert plural(2, "{n} day", "{n} days") == "2 dagar"
         assert resolve("Kramper") == resolve("cramps") == ("symptoms", "cramps")
         assert resolve("Ledvärk") == ("symptoms", "joint_pain")
-        assert [f["label"] for f in catalog_json()["flow"]] == ["Stänkblödning", "Lätt", "Medel", "Kraftig"]
+        labels = [f["label"] for f in catalog_json()["flow"]]
+        assert labels == ["Stänkblödning", "Lätt", "Medel", "Kraftig", "Mycket kraftig"]

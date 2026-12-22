@@ -129,10 +129,11 @@ def test_private_catalog_data(owner):
         "period_products": ["tampon", "liner"],
         "activity": ["pilates"],
     }
-    assert owner.put(LOG, json={"flow": "medium", "tags": tags}).is_success
+    assert owner.put(LOG, json={"flow": "very_heavy", "tags": tags}).is_success
     for url in (f"/api/share/{partner}?today={DAY}", f"/api/ha/{ha}", f"/api/ha/{ha}/calendar.ics"):
         res = owner.get(url)
         assert res.is_success
+        assert "very_heavy" not in res.text.lower() and "very heavy" not in res.text.lower()
         for cat, items in tags.items():
             for item in items:
                 assert item not in res.text.lower()

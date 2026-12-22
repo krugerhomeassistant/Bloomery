@@ -2,7 +2,7 @@
 
 Model
 -----
-* A *period* is a run of bleeding days (light/medium/heavy); gaps of <= MERGE_GAP days are merged.
+* A *period* is a run of bleeding days (light/medium/heavy/very_heavy); gaps of <= MERGE_GAP days are merged.
 * A *cycle* runs from one period start to the day before the next period start.
 * Next-cycle length = recency-weighted mean of the last 6 valid cycles (15-90 d), blended with the
   user's configured default while fewer than 3 cycles exist.

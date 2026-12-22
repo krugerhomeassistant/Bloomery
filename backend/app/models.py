@@ -1,5 +1,5 @@
 from datetime import UTC, date, datetime
-from typing import Any
+from typing import Any, Literal, get_args
 from uuid import uuid4
 
 from sqlalchemy import JSON, Column, UniqueConstraint
@@ -10,8 +10,9 @@ def now() -> datetime:
     return datetime.now(UTC)
 
 
-FLOW_LEVELS = ("spotting", "light", "medium", "heavy")
-BLEEDING = ("light", "medium", "heavy")  # spotting does not start/extend a period
+PeriodFlow = Literal["light", "medium", "heavy", "very_heavy"]
+Flow = Literal["spotting", PeriodFlow]
+BLEEDING = get_args(PeriodFlow)  # spotting does not start/extend a period
 
 
 class User(SQLModel, table=True):
@@ -49,7 +50,7 @@ class DayLog(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="user.id", index=True, ondelete="CASCADE")
     day: date = Field(index=True)
-    flow: str | None = None  # None | spotting | light | medium | heavy
+    flow: str | None = None
     tags: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
     temperature: float | None = None  # basal body temp, always °C
     weight: float | None = None  # always kg

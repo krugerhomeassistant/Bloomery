@@ -16,8 +16,9 @@ async function run(browser, width, lang, log, apply) {
   })
   assert.ok(account.ok())
   assert.ok((await api.put('/api/profile', { data: { onboarded: true } })).ok())
-  const { categories } = await (await api.get('/api/catalog?lang=' + lang)).json()
+  const { categories, flow } = await (await api.get('/api/catalog?lang=' + lang)).json()
   const label = (cat, id) => categories.find(c => c.id === cat).items.find(i => i.id === id).label
+  const veryHeavy = flow.find(i => i.id === 'very_heavy').label
   const dialog = page.getByRole('dialog')
   const search = dialog.locator('input').first()
   const button = name => page.getByRole('button', { name, exact: true })
@@ -33,6 +34,7 @@ async function run(browser, width, lang, log, apply) {
   const selected = async (cat, id) => (await find(cat, id)).getAttribute('aria-pressed')
   await page.goto('/calendar')
   await button(log).click()
+  await dialog.getByText(veryHeavy, { exact: true }).click()
   await choose('symptoms', 'backache')
   await choose('symptoms', 'fatigue')
   await choose('symptoms', 'pms')
@@ -58,6 +60,7 @@ async function run(browser, width, lang, log, apply) {
   await dialog.waitFor({ state: 'hidden' })
   await page.reload()
   await button(log).click()
+  assert.equal(await button(veryHeavy).getAttribute('aria-pressed'), 'true')
   for (const id of ['migraine_aura', 'fatigue', 'pms']) {
     assert.equal(await selected('symptoms', id), 'true')
   }

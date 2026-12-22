@@ -256,6 +256,7 @@ export const STRINGS: Record<string, string> = {
   "Heads-ups: symptoms you usually get around this day": "Waarskuwings: simptome wat jy gewoonlik rondom hierdie dag kry",
   "Health check": "Gesondheidskontrole",
   "Heavy days": "Swaar dae",
+  "Very heavy days": "Baie swaar dae",
   "Hi": "Haai",
   "Hi! I know your cycle history and logs, so you can ask me personal questions about your body, symptoms and predictions.": "Haai! Ek ken jou siklusgeskiedenis en aantekeninge, so vra my gerus enigiets oor jou liggaam, simptome en voorspellings.",
   "Hi,": "Haai,",

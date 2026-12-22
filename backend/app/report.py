@@ -43,6 +43,7 @@ def build(eng: Engine, logs: list, user: Any, today: date, months: int, include_
                 "days_so_far": None if done else (today - s.start).days + 1,
                 "period_length": (s.period_end - s.start).days + 1,
                 "heavy_days": flows.get("heavy", 0),
+                "very_heavy_days": flows.get("very_heavy", 0),
                 "spotting_days": spotting,
                 "ovulation": s.ovulation.isoformat(),
                 "ovulation_confirmed": s.ovulation_confirmed,

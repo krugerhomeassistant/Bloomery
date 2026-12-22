@@ -299,7 +299,7 @@ export default function LogDay() {
                   {cat === 'spotting' &&
                     spotting &&
                     [
-                      ...catalog.flow.filter((f) => f.id !== 'spotting'),
+                      ...catalog.flow.filter((f) => ['light', 'medium', 'heavy'].includes(f.id)),
                       { id: 'red', label: t('Red'), emoji: '🔴' },
                       { id: 'brown', label: t('Brown'), emoji: '🟤' },
                     ].map((i) => (
@@ -415,7 +415,7 @@ function Num({
   )
 }
 
-const DROPS: Record<string, number> = { spotting: 0, light: 1, medium: 2, heavy: 3 }
+const DROPS: Record<string, number> = { spotting: 0, light: 1, medium: 2, heavy: 3, very_heavy: 4 }
 function Drops({ n, on }: { n: string; on: boolean }) {
   const c = on ? '#BE185D' : '#FF4A7D'
   if (!DROPS[n]) return <span className="block h-2.5 w-2.5 rounded-full" style={{ background: c }} />

@@ -109,6 +109,7 @@ STRINGS: dict[str, str] = {
     "Heat on your lower back and gentle cat-cow stretches can help.": "Warmte op je onderrug en rustige kat-koe-rekoefeningen kunnen helpen.",
     "Heat, gentle stretching and staying hydrated can take the edge off.": "Warmte, lichte stretching en voldoende water kunnen verlichting bieden.",
     "Heavy": "Zwaar",
+    "Very heavy": "Zeer zwaar",
     "High chance of getting pregnant": "Grote kans op zwangerschap",
     "High sex drive": "Hoog libido",
     "Hormonal breakouts often follow the cycle — be gentle and avoid over-scrubbing.": "Hormonale puistjes volgen vaak de cyclus — wees mild en scrub niet te hard.",

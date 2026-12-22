@@ -210,7 +210,8 @@
         "spotting": "Stänkblödning",
         "light": "Lätt",
         "medium": "Medel",
-        "heavy": "Kraftig"
+        "heavy": "Kraftig",
+        "very_heavy": "Mycket kraftig"
       }
     }
   }

@@ -116,3 +116,42 @@ def test_private_tracking_stays_private(client):
     assert c.delete("/api/account").is_success
     assert c.post("/api/auth/register", json={"username": "fresh", "password": "testing1234"}).is_success
     assert c.get("/api/custom-tags").json() == []
+
+
+def test_period_flow_roundtrip(client):
+    flows = ["very_heavy", "heavy", "medium", "light"]
+    days = {f"2026-03-0{i}": flow for i, flow in enumerate(flows, 1)}
+    for day, flow in days.items():
+        path = f"/api/logs/{day}"
+        assert client.put(path, json={"flow": flow}).is_success
+        assert client.get(path).json()["flow"] == flow
+
+    key = client.post("/api/tokens/api").json()["token"]
+    bot = TestClient(app, headers={"Authorization": f"Bearer {key}"})
+    assert bot.post("/api/quick/log", json={"day": "2026-03-29", "flow": "very_heavy"}).is_success
+    assert client.get("/api/logs/2026-03-29").json()["flow"] == "very_heavy"
+    assert client.put("/api/tracking-preferences", json={"favorites": ["flow:very_heavy"]}).is_success
+    assert (
+        client.put("/api/logs/2026-03-05", json={"flow": "spotting", "tags": {"spotting": ["very_heavy"]}}).status_code
+        == 422
+    )
+    export = client.get("/api/export").json()
+    assert {row["day"]: row["flow"] for row in export["logs"]} == {**days, "2026-03-29": "very_heavy"}
+    other = TestClient(app)
+    assert other.post("/api/auth/register", json={"username": "restore", "password": "testing1234"}).is_success
+    assert other.post("/api/import", json=export).is_success
+    for day, flow in days.items():
+        assert other.get(f"/api/logs/{day}").json()["flow"] == flow
+    for account in (client, other):
+        cycles = account.get("/api/report?today=2026-03-31").json()["cycles"]
+        march = next(c for c in cycles if c["start"] == "2026-03-01")
+        assert march["length"] == 28 and march["period_length"] == 4
+        assert march["heavy_days"] == march["very_heavy_days"] == 1
+
+
+def test_import_preserves_logged_heavy_flow(client):
+    assert client.put("/api/logs/2026-03-01", json={"flow": "heavy"}).is_success
+    csv = "date,flow\n2026-03-01,very heavy\n2026-03-02,very heavy\n2026-03-03,very_heavy\n2026-03-04,3\n"
+    assert client.post("/api/import/other", json={"content": csv}).is_success
+    flows = [client.get(f"/api/logs/2026-03-0{i}").json()["flow"] for i in range(1, 5)]
+    assert flows == ["heavy", "very_heavy", "very_heavy", "heavy"]

@@ -210,7 +210,8 @@
         "spotting": "Spotting",
         "light": "Licht",
         "medium": "Gemiddeld",
-        "heavy": "Zwaar"
+        "heavy": "Zwaar",
+        "very_heavy": "Zeer zwaar"
       }
     }
   }

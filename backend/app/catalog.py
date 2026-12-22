@@ -259,6 +259,7 @@ FLOW = [
     ("light", "Light", "💧"),
     ("medium", "Medium", "💧💧"),
     ("heavy", "Heavy", "💧💧💧"),
+    ("very_heavy", "Very heavy", "💧💧💧💧"),
 ]
 
 

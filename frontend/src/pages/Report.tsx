@@ -7,7 +7,7 @@ import { useApp, useFetch } from '../state'
 import { LineChart, Logo, Spinner } from '../components/ui'
 import { CycleTrend, SymptomMap, regularityLabel, type Heatmap } from '../components/InsightCharts'
 
-type Cycle = { start: string; length: number | null; days_so_far: number | null; period_length: number; heavy_days: number; spotting_days: number; ovulation: string; ovulation_confirmed: boolean; top: string[] }
+type Cycle = { start: string; length: number | null; days_so_far: number | null; period_length: number; heavy_days: number; very_heavy_days: number; spotting_days: number; ovulation: string; ovulation_confirmed: boolean; top: string[] }
 type Report = {
   generated: string; since: string; months: number
   patient: { name: string; age: number | null; goal: string; life_stage: string; pregnancy: { week: number; day: number; due: string } | null }
@@ -78,8 +78,8 @@ export default function Report() {
 
       <p className="mt-3 text-sm font-bold print:mt-1 print:text-xs">{t('Intermenstrual bleeding')} · {t('{n} d', { n: s.spotting_days })}</p>
       <Section title={t('Cycles')}>
-        <div className="-mx-1 overflow-x-auto"><table className="w-full min-w-[34rem] text-left text-sm print:min-w-0 print:text-[11px] [&_td]:px-1 [&_td]:align-top [&_th]:px-1 [&_th]:align-bottom">
-          <thead className="text-xs uppercase text-muted"><tr><th className="py-1">{t('Start')}</th><th>{t('Length')}</th><th>{t('Period')}</th><th>{t('Heavy days')}</th><th>{t('Spotting*')}</th><th>{t('Ovulation')}</th><th>{t('Most logged')}</th></tr></thead>
+        <div className="-mx-1 overflow-x-auto"><table className="w-full min-w-[40rem] text-left text-sm print:min-w-0 print:text-[11px] [&_td]:px-1 [&_td]:align-top [&_th]:px-1 [&_th]:align-bottom">
+          <thead className="text-xs uppercase text-muted"><tr><th className="py-1">{t('Start')}</th><th>{t('Length')}</th><th>{t('Period')}</th><th>{t('Heavy days')}</th><th>{t('Very heavy days')}</th><th>{t('Spotting*')}</th><th>{t('Ovulation')}</th><th>{t('Most logged')}</th></tr></thead>
           <tbody className="divide-y divide-line">
             {r.cycles.map((c) => (
               <tr key={c.start}>
@@ -87,6 +87,7 @@ export default function Report() {
                 <td>{c.length ? t('{n} d', { n: c.length }) : t('{n} d so far', { n: c.days_so_far })}</td>
                 <td>{t('{n} d', { n: c.period_length })}</td>
                 <td>{c.heavy_days || '—'}</td>
+                <td>{c.very_heavy_days || '—'}</td>
                 <td>{c.spotting_days || '—'}</td>
                 <td className="whitespace-nowrap">{format(parseISO(c.ovulation), 'd MMM')} {c.ovulation_confirmed ? t('(BBT)') : t('(est.)')}</td>
                 <td className="text-muted">{c.top.join(', ') || '—'}</td>

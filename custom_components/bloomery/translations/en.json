@@ -210,7 +210,8 @@
         "spotting": "Spotting",
         "light": "Light",
         "medium": "Medium",
-        "heavy": "Heavy"
+        "heavy": "Heavy",
+        "very_heavy": "Very heavy"
       }
     }
   }

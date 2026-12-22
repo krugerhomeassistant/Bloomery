@@ -6,7 +6,7 @@ Self-hosted, Docker-based menstrual cycle tracker modelled on the look & feel of
 ## Glossary
 | Term | Meaning |
 |---|---|
-| Period | Run of bleeding days (light/medium/heavy); gaps ≤2 days merged |
+| Period | Run of bleeding days (light/medium/heavy/very_heavy); gaps ≤2 days merged |
 | Cycle | Period start → day before next period start |
 | Cycle day (CD) | 1-based day within cycle |
 | Segment | Engine object for one cycle (actual or predicted): start, length, period_end, ovulation, fertile window |

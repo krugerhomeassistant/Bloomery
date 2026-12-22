@@ -30,6 +30,7 @@ log:
             - light
             - medium
             - heavy
+            - very_heavy
     temperature:
       selector:
         number:

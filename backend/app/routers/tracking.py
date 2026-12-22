@@ -13,7 +13,7 @@ from ..catalog import LABELS, VALID, catalog_json, has_new_conflict
 from ..cycles import symptom_heatmap, symptom_patterns
 from ..deps import SessionDep, TodayDep, UserDep, bc_config, build_engine
 from ..i18n import LANGS, _, language
-from ..models import BLEEDING, ChatMessage, CustomTag, DayLog, InsightCache, Setting, User, has_spotting, now
+from ..models import BLEEDING, ChatMessage, CustomTag, DayLog, Flow, InsightCache, Setting, User, has_spotting, now
 from .auth import public_user
 from .custom_tags import TagData, import_tags, owned
 
@@ -111,7 +111,7 @@ def set_life_stage(body: LifeStageIn, user: UserDep, db: SessionDep):
 
 # ---------------------------------------------------------------- day logs
 class LogIn(BaseModel):
-    flow: Literal["spotting", "light", "medium", "heavy"] | None = None
+    flow: Flow | None = None
     tags: dict[str, list[str]] = {}
     temperature: float | None = Field(None, ge=34, le=43)
     weight: float | None = Field(None, gt=0, lt=500)
@@ -414,7 +414,7 @@ def preferences(user: UserDep, db: SessionDep):
 def store_preferences(user, db, body):
     options = {
         **VALID,
-        "flow": {"light", "medium", "heavy"},
+        "flow": BLEEDING,
         "spotting": {"present"},
         "custom": {tag.id for tag in owned(db, user)},
     }

@@ -202,6 +202,7 @@ export const STRINGS: Record<string, string> = {
   "Heads-ups: symptoms you usually get around this day": "Hinweise: Symptome, die du um diesen Tag herum meistens hast",
   "Health check": "Systemcheck",
   "Heavy days": "Tage mit starker Blutung",
+  "Very heavy days": "Tage mit sehr starker Blutung",
   "Hi": "Hi",
   "Hi! I know your cycle history and logs, so you can ask me personal questions about your body, symptoms and predictions.": "Hallo! Ich kenne deinen Zyklusverlauf und deine Einträge. Frag mich gern nach Symptomen, deinem Körper oder deinen Vorhersagen.",
   "Hi,": "Hallo,",

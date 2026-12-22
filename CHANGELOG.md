@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+- Log very heavy menstrual flow in the daily log, Quick Log and Home Assistant. The doctor’s report counts heavy and very heavy days separately.
+
 - Navigate a week of entries, search and edit wrapped options with category help and a save-before-leaving prompt.
 
 - Personalise the daily log with synced favourites, category order and visibility.

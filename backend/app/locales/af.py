@@ -197,6 +197,7 @@ STRINGS: dict[str, str] = {
     "Light": "Lig",
     "Medium": "Medium",
     "Heavy": "Swaar",
+    "Very heavy": "Baie swaar",
     # Catalog: symptoms
     "Everything is fine": "Als is lekker",
     "Cramps": "Krampe",

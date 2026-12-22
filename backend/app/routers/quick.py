@@ -17,7 +17,7 @@ from sqlmodel import Session
 from ..catalog import CATALOG, LABELS, catalog_json, has_new_conflict
 from ..db import get_session
 from ..i18n import CATALOGS, _, use_user
-from ..models import BLEEDING, DayLog, Setting, User, has_spotting, now
+from ..models import BLEEDING, DayLog, Flow, Setting, User, has_spotting, now
 from .tracking import PeriodStart, _get_log, period_start
 
 router = APIRouter(prefix="/api/quick", tags=["quick log"])
@@ -85,7 +85,7 @@ class QuickLog(BaseModel):
     tags: list[str] = Field(
         default_factory=list, max_length=30, description='Ids, labels or "category:id", e.g. ["Cramps", "mood:sad"]'
     )
-    flow: str | None = Field(None, pattern="^(spotting|light|medium|heavy)$")
+    flow: Flow | None = None
     temperature: float | None = Field(None, ge=30, le=110)
     temperature_unit: str = Field("C", max_length=10, description='"C", "F", or a unit string like "°F" / "degF"')
     note: str | None = Field(None, max_length=1000)

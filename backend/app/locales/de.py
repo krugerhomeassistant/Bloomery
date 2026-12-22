@@ -98,6 +98,7 @@ STRINGS: dict[str, str] = {
     "Heat on your lower back and gentle cat-cow stretches can help.": "Wärme auf dem unteren Rücken und sanfte Katzen-Kuh-Dehnungen können helfen.",
     "Heat, gentle stretching and staying hydrated can take the edge off.": "Wärme, sanftes Dehnen und genug trinken können Linderung bringen.",
     "Heavy": "Stark",
+    "Very heavy": "Sehr stark",
     "High chance of getting pregnant": "Hohe Schwangerschaftswahrscheinlichkeit",
     "High sex drive": "Hohe Libido",
     "Hormonal breakouts often follow the cycle — be gentle and avoid over-scrubbing.": "Hormonelle Unreinheiten folgen oft dem Zyklus — sei sanft zur Haut und reibe nicht zu stark.",

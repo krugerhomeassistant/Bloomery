@@ -210,7 +210,8 @@
         "spotting": "Pletblødning",
         "light": "Let",
         "medium": "Moderat",
-        "heavy": "Kraftig"
+        "heavy": "Kraftig",
+        "very_heavy": "Meget kraftig"
       }
     }
   }

@@ -210,7 +210,8 @@
         "spotting": "Schmierblutung",
         "light": "Leicht",
         "medium": "Mittel",
-        "heavy": "Stark"
+        "heavy": "Stark",
+        "very_heavy": "Sehr stark"
       }
     }
   }
