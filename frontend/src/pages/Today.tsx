@@ -1,3 +1,4 @@
+import QuickActions from '../components/QuickActions'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { addDays, isToday, parseISO, startOfWeek } from 'date-fns'
@@ -87,13 +88,14 @@ export default function Today() {
         })}
       </div>
 
-      <CycleRing ov={ov} phase={phase ? t(phase.name) : undefined} action={
+      <CycleRing ov={ov} phase={phase ? t(phase.name) : undefined} action={<>
         <button onClick={() => openLog(iso(new Date()))}
           className="btn min-h-12 w-full bg-pink-600 px-4 text-white shadow-md hover:bg-pink-700">
           <Plus aria-hidden="true" size={20} className="shrink-0" />
           {t('Log your symptoms')}
         </button>
-      }>
+        <QuickActions key={user?.id} />
+      </>}>
         {st && !ov?.pregnancy && (
           <button
             onClick={() => (inPeriod ? nav('/calendar?edit=1') : setConfirmStart(true))}

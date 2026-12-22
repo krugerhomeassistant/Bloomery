@@ -75,7 +75,7 @@ export function CycleRing({ ov, children, action, phase }: { ov: Overview | null
   )
   return (
     <>
-    <div className={`relative mx-auto aspect-square w-full ${action ? 'max-w-[280px]' : 'max-w-[320px]'}`}>
+    <div className={`relative mx-auto aspect-square w-full ${action ? 'max-w-[280px] [@media(max-height:680px)]:max-w-[230px]' : 'max-w-[320px]'}`}>
       <svg viewBox={`0 0 ${S} ${S}`} className="absolute inset-0 h-full w-full overflow-visible">
         <circle cx={C} cy={C} r={R} stroke="var(--color-line)" strokeWidth="9" fill="none" />
         {arcs}

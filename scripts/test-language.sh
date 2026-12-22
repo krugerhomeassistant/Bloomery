@@ -17,6 +17,7 @@ for n in {1..50}; do
     node scripts/test-picture.cjs
     node scripts/test-catalog.cjs
     node scripts/test-today.cjs
+    node scripts/test-actions.cjs
     node scripts/test-calendar.cjs
     node scripts/test-layout.cjs
     exit 0

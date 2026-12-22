@@ -1,6 +1,12 @@
 // Afrikaans. Keys are the exact English strings passed to t() / N_(); keep {placeholders} identical. `npm run i18n` lists any that are missing.
 // Native-speaker review welcome.
 export const STRINGS: Record<string, string> = {
+  "Conflicting selections. Review the daily log.": "Teenstrydige keuses. Gaan jou dagboek na.",
+  "Quick actions": "Vinnige aksies",
+  "Show quick actions": "Wys vinnige aksies",
+  "This entry changed. Reopen it and check the new values.": "Hierdie inset het verander. Heropen dit en kontroleer die nuwe waardes.",
+  "Confirm changes": "Bevestig veranderinge",
+  "Previously saved": "Voorheen gestoor",
   "Profile picture": "Profielbeeld",
   "Choose picture": "Kies beeld",
   "Change picture": "Verander beeld",

@@ -193,8 +193,15 @@ def get_log(day: date, user: UserDep, db: SessionDep):
 
 
 @router.put("/logs/{day}")
-def put_log(day: date, body: LogIn, user: UserDep, db: SessionDep, confirm_change: bool = False):
-    l = _get_log(db, user, day) or DayLog(user_id=user.id, day=day)
+def put_log(
+    day: date, body: LogIn, user: UserDep, db: SessionDep, confirm_change: bool = False, revision: str | None = None
+):
+    if revision is not None:
+        db.connection().exec_driver_sql("BEGIN IMMEDIATE")
+    l = _get_log(db, user, day)
+    if revision is not None and revision != (l.updated_at.isoformat() if l else "empty"):
+        raise HTTPException(409, "Entry changed")
+    l = l or DayLog(user_id=user.id, day=day)
     if custom := body.tags.get("custom"):
         allowed = {t.id for t in owned(db, user) if not t.archived or t.id in l.tags.get("custom", [])}
         if set(custom) - allowed:
@@ -427,6 +434,95 @@ class TrackingPreferences(BaseModel):
 def preferences(user: UserDep, db: SessionDep):
     row = db.get(Setting, f"tracking:{user.id}")
     return TrackingPreferences.model_validate_json(row.value) if row else TrackingPreferences()
+
+
+Action = Literal["energy", "mood", "sleep"]
+
+
+class QuickActions(BaseModel):
+    enabled: bool = True
+    order: list[Action] = ["energy", "mood", "sleep"]
+
+    @field_validator("order")
+    @classmethod
+    def unique(cls, order):
+        if len(set(order)) != len(order):
+            raise ValueError("Duplicate action")
+        return order
+
+
+@router.get("/quick-actions")
+def quick_actions(user: UserDep, db: SessionDep):
+    row = db.get(Setting, f"actions:{user.id}")
+    if row:
+        return QuickActions.model_validate_json(row.value)
+    prefs = preferences(user, db)
+    actions = QuickActions()
+    favorites = {key.split(":")[0] for key in prefs.favorites if key not in prefs.hiddenItems}
+    actions.order.sort(key=lambda key: key not in favorites)
+    return actions
+
+
+@router.put("/quick-actions")
+def save_actions(body: QuickActions, profile: int, user: UserDep, db: SessionDep):
+    if profile != user.id:
+        raise HTTPException(409, "Profile changed")
+    db.merge(Setting(key=f"actions:{user.id}", value=body.model_dump_json()))
+    db.commit()
+    return body
+
+
+class QuickEntry(BaseModel, extra="forbid"):
+    profile: int
+    action: Action
+    revision: str | None
+    values: list[str] = Field(max_length=50)
+    sleep_hours: float | None = Field(None, ge=0, le=24)
+
+
+@router.patch("/logs/{day}")
+def quick_entry(day: date, body: QuickEntry, user: UserDep, db: SessionDep, today: TodayDep):
+    # Reserve SQLite's writer before reading, including when there is no row yet.
+    db.connection().exec_driver_sql("BEGIN IMMEDIATE")
+    key = body.action
+    actions = quick_actions(user, db)
+    prefs = preferences(user, db)
+    if (
+        day != today
+        or body.profile != user.id
+        or not actions.enabled
+        or key not in actions.order
+        or key in prefs.hiddenCategories
+    ):
+        raise HTTPException(409, "Action unavailable")
+    log = _get_log(db, user, day)
+    if (log.updated_at.isoformat() if log else None) != body.revision:
+        raise HTTPException(409, "Entry changed")
+    log = log or DayLog(user_id=user.id, day=day)
+    allowed = LEVELS if key == "energy" else VALID[key]
+    if set(body.values) - allowed or (key == "energy" and len(body.values) > 1):
+        raise HTTPException(422, "Invalid selection")
+    hidden = {v for v in allowed if f"{key}:{v}" in prefs.hiddenItems}
+    if hidden.intersection(body.values):
+        raise HTTPException(409, "Option unavailable")
+    tags = dict(log.tags)
+    previous = tags.pop(key, [])
+    values = set(body.values) | hidden.intersection(previous)
+    if values:
+        tags[key] = sorted(values)
+    if has_new_conflict({key: list(values)}, {key: previous}):
+        raise HTTPException(422, "Conflicting selections")
+    log.tags = tags
+    if key == "sleep" and "sleep_hours" in body.model_fields_set:
+        log.sleep_hours = body.sleep_hours
+    if _is_empty(log):
+        if log.id:
+            db.delete(log)
+    else:
+        log.updated_at = now()
+        db.add(log)
+    db.commit()
+    return {"ok": True}
 
 
 def store_preferences(user, db, body):

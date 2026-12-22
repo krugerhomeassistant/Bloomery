@@ -201,7 +201,7 @@ export default function LogDay() {
     const temp = n(nums.temperature),
       w = n(nums.weight)
     try {
-      const r = await api<{ note?: string | null }>(`/api/logs/${logDay}?confirm_change=${confirmed}`, {
+      const r = await api<{ note?: string | null }>(`/api/logs/${logDay}?confirm_change=${confirmed}&revision=${encodeURIComponent(log.updated_at ?? "empty")}`, {
         method: 'PUT',
         today: false,
         body: {
@@ -218,7 +218,7 @@ export default function LogDay() {
       openLog(target)
       if (r.note) notify(r.note)
     } catch (e: any) {
-      setErr(e.message)
+      setErr(e.status === 409 && e.message === "Entry changed" ? t("This entry changed. Reopen it and check the new values.") : e.message)
     } finally {
       setSaving(false)
     }
@@ -269,6 +269,7 @@ export default function LogDay() {
           prefs={prefs}
           done={(p) => {
             setPrefs(p)
+            bump()
             setConfig(false)
           }}
         />

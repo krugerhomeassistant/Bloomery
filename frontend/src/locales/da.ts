@@ -1,4 +1,10 @@
 export const STRINGS: Record<string, string> = {
+  "Conflicting selections. Review the daily log.": "Modstridende valg. Gennemgå dagens registrering.",
+  "Quick actions": "Genveje",
+  "Show quick actions": "Vis genveje",
+  "This entry changed. Reopen it and check the new values.": "Denne post er ændret. Åbn den igen og tjek de nye værdier.",
+  "Confirm changes": "Bekræft ændringer",
+  "Previously saved": "Tidligere gemt",
   "Profile picture": "Profilbillede",
   "Choose picture": "Vælg billede",
   "Change picture": "Skift billede",

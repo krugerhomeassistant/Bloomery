@@ -2,7 +2,7 @@ import { N_, t } from '../i18n'
 import type { DayLog } from '../api'
 
 const severity = [N_('None'), N_('Mild'), N_('Moderate'), N_('Severe'), N_('Very severe')]
-const scales = [
+export const scales = [
   { key: 'energy', title: N_('Energy'), labels: [N_('No energy'), N_('Low energy'), N_('Moderate energy'), N_('Energetic'), N_('Very energetic')] },
   { key: 'pain_level', title: N_('Pain'), labels: severity },
   { key: 'hot_flash_level', title: N_('Hot flashes'), labels: severity },

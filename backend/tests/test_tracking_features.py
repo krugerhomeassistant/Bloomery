@@ -303,3 +303,59 @@ def test_private_profile_picture(client):
     assert other.delete("/api/account").is_success
     fresh = other.post("/api/auth/register", json={"username": "fresh", "password": "testing1234"}).json()
     assert other.get(url, headers={"X-Profile-Id": str(fresh["id"])}).status_code == 204
+
+
+def test_quick_actions(client):
+    uid = client.get("/api/auth/me").json()["id"]
+    path = "/api/logs/2026-03-08?today=2026-03-08"
+    actions = f"/api/quick-actions?profile={uid}"
+    body = {"profile": uid, "revision": None, "values": ["0"], "action": "energy"}
+    assert client.patch(path, json={**body, "notes": "ignored?"}).status_code == 422
+    assert client.patch(path, json={**body, "values": ["5"]}).status_code == 422
+    assert client.patch(path, json=body).is_success
+    assert client.patch(path, json=body).status_code == 409
+    assert client.put(path + "&revision=empty", json={}).status_code == 409
+    first = client.get(path).json()
+    assert first["tags"] == {"energy": ["0"]}
+    revision = first["updated_at"]
+    body.update(revision=revision, action="sleep", values=["woke_tired", "woke_rested"])
+    assert client.patch(path, json=body).status_code == 422
+    assert client.put(
+        path,
+        params={"revision": revision},
+        json={**first, "notes": "keep", "sleep_hours": 7.25, "tags": {"mood": ["calm"], "energy": ["0"]}},
+    ).is_success
+    body.update(values=["woke_rested"])
+    assert client.patch(path, json=body).status_code == 409
+    body.update(revision=client.get(path).json()["updated_at"])
+    assert client.patch(path, json=body).is_success
+    assert client.put(path, params={"revision": body["revision"]}, json={}).status_code == 409
+    saved = client.get(path).json()
+    assert saved["tags"] == {"mood": ["calm"], "energy": ["0"], "sleep": ["woke_rested"]}
+    assert saved["sleep_hours"] == 7.25 and saved["notes"] == "keep"
+    assert client.put(actions, json={"order": ["sleep", "sleep"]}).status_code == 422
+    assert client.put(actions, json={"order": ["custom"]}).status_code == 422
+    assert client.put(actions, json={"enabled": False, "order": ["sleep"]}).is_success
+    body.update(revision=saved["updated_at"], values=[])
+    assert client.patch(path, json=body).status_code == 409
+    assert client.post("/api/auth/register", json={"username": "other35", "password": "testing1234"}).is_success
+    assert client.get(path).json()["tags"] == {}
+    assert client.get(actions).json()["enabled"]
+    assert client.put(actions, json={"order": []}).status_code == 409
+    assert client.patch(path, json={**body, "revision": None}).status_code == 409
+
+
+def test_quick_visibility(client):
+    uid = client.get("/api/auth/me").json()["id"]
+    path = "/api/logs/2026-03-08?today=2026-03-08"
+    assert client.put(path, json={"tags": {"sleep": ["woke_rested"]}}).is_success
+    prefs = {"hiddenCategories": ["mood"], "hiddenItems": ["sleep:woke_rested"], "favorites": ["sleep:vivid_dreams"]}
+    assert client.put("/api/tracking-preferences", json=prefs).is_success
+    assert client.get("/api/quick-actions").json()["order"][0] == "sleep"
+    body = {"profile": uid, "revision": client.get(path).json()["updated_at"], "action": "mood", "values": ["calm"]}
+    assert client.patch(path, json=body).status_code == 409
+    body.update(action="sleep", values=["woke_rested"])
+    assert client.patch(path, json=body).status_code == 409
+    assert client.patch(path, json={**body, "values": ["woke_tired"]}).status_code == 422
+    assert client.patch(path, json={**body, "values": [], "sleep_hours": 0}).is_success
+    assert client.get(path).json()["tags"] == {"sleep": ["woke_rested"]}
