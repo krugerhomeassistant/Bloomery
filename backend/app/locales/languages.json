@@ -44,6 +44,15 @@
     "months": ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"],
     "weekdays": ["ma", "di", "wo", "do", "vr", "za", "zo"]
   },
+  "hu": {
+    "name": "Magyar",
+    "locale": "hu-HU",
+    "direction": "ltr",
+    "singularCounts": [1],
+    "daySuffix": ".",
+    "months": ["jan.", "febr.", "márc.", "ápr.", "máj.", "jún.", "júl.", "aug.", "szept.", "okt.", "nov.", "dec."],
+    "weekdays": ["H", "K", "Sze", "Cs", "P", "Szo", "V"]
+  },
   "sv": {
     "name": "Svenska",
     "locale": "sv-SE",

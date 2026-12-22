@@ -233,3 +233,14 @@ def test_swedish_display_and_quick_log():
         assert resolve("Ledvärk") == ("symptoms", "joint_pain")
         labels = [f["label"] for f in catalog_json()["flow"]]
         assert labels == ["Stänkblödning", "Lätt", "Medel", "Kraftig", "Mycket kraftig"]
+
+
+def test_hungarian_dates_and_quick_log():
+    from datetime import date
+
+    from app.routers.quick import resolve
+
+    with language("hu"):
+        assert _("Period") == "Menstruáció"
+        assert fmt_date(date(2026, 3, 5), weekday=True, year=True) == "2026. márc. 5., Cs"
+        assert resolve("Görcsök") == ("symptoms", "cramps")

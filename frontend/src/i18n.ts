@@ -10,7 +10,8 @@ export async function loadLanguage(code: Lang) {
   if (code !== 'en' && !CATALOGS[code]) CATALOGS[code] = (await loaders['./locales/' + code + '.ts']()).STRINGS
 }
 const supported = (code: string | null): code is Lang => !!code && Object.hasOwn(LANGS, code)
-const stored = () => { try { return localStorage.getItem('lang') } catch { return null } }
+const storageKey = typeof location !== 'undefined' && location.pathname.startsWith('/share/') ? 'bloomery.partner.lang' : 'lang'
+const stored = () => { try { return localStorage.getItem(storageKey) } catch { return null } }
 export const detectLang = (): Lang => {
   const s = stored()
   if (supported(s)) return s
@@ -25,7 +26,7 @@ export function setLang(l: Lang) {
   current = l
   document.documentElement.lang = l
   document.documentElement.dir = languages[l].direction
-  try { localStorage.setItem('lang', l) } catch {}
+  try { localStorage.setItem(storageKey, l) } catch {}
 }
 setLang(current)
 

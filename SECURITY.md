@@ -16,5 +16,5 @@ Only the latest release receives fixes. Update with `docker compose pull && dock
 
 - All data stays in your SQLite file (`/data`); nothing is sent anywhere unless you configure a cloud AI provider or notifications.
 - Passwords and PINs are hashed with Argon2; logins are throttled per IP.
-- Share, Home Assistant and calendar links are random read-only tokens that never expose symptoms, moods, sex or notes, and can be revoked at any time.
+- Partner, Home Assistant and calendar links use random, revocable read-only tokens. Only partner links can show symptoms. This is off by default. Anyone with the link can see matching symptom and digestion labels for the current day in the time zone saved at opt-in. The selection repeats daily until cleared or the link is replaced or revoked. Moods, sex, custom tags and notes stay private.
 - Run Bloomery behind HTTPS (or a private network such as Tailscale) when it's reachable from outside your home.

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { ovulationLabel, ovulationStyle } from '../ovulation'
 import { useSearchParams } from 'react-router-dom'
 import { addDays, addMonths, eachDayOfInterval, endOfMonth, getDay, isAfter, isToday, parseISO, startOfMonth } from 'date-fns'
 import { format, N_, t, weekdays } from '../i18n'
@@ -78,7 +79,11 @@ function useCalendar(month: string) {
 }
 
 export default function Calendar() {
-  const { openLog, bump } = useApp()
+  const { openLog, bump, user, lang } = useApp()
+  const preference = `calendar-cycle-days:${user?.id}`
+  const [showDays, setShowDays] = useState(() => {
+    try { return localStorage.getItem(preference) === '1' } catch { return false }
+  })
   const ov = useFetch<Overview>('/api/cycle/overview').data
   const [params, setParams] = useSearchParams()
   const edit = params.get('edit') === '1'
@@ -125,7 +130,7 @@ export default function Calendar() {
   const pregnant = ov?.pregnancy && selected >= ov.pregnancy.lmp
   const date = format(parseISO(selected), 'EEEE, MMMM d, yyyy')
   const cycleDay = sel?.cycle_day ? t('Cycle day {n}', { n: sel.cycle_day }) : pregnant ? t('Pregnancy') : t('No cycle data')
-  const phase = sel?.phase && (!ov?.hormonal || sel.phase === 'menstrual') && t(PHASE_NAME[sel.phase]) +
+  const phase = sel?.phase && (!ov?.hormonal || sel.phase === 'menstrual') && (sel.phase === 'ovulation' ? ovulationLabel(sel.ovulation_confirmed) : t(PHASE_NAME[sel.phase])) +
     (sel.predicted && sel.phase === 'menstrual' && sel.kind !== 'period' ? t(' (predicted)') : '')
 
   return (
@@ -140,7 +145,8 @@ export default function Calendar() {
                 <>
                   <Legend cls={PHASE_BAND.follicular} label={t('Follicular phase')} />
                   <Legend cls={PHASE_BAND.fertile} label={t('Fertile window')} />
-                  <Legend cls="border-2 border-dashed border-teal-700 dark:border-teal-300" label={t('Ovulation')} />
+                  <Legend cls={ovulationStyle()} label={ovulationLabel()} />
+                  {calendar?.days.some(d => d.ovulation_confirmed) && <Legend cls={ovulationStyle(true)} label={ovulationLabel(true)} />}
                   <Legend cls={PHASE_BAND.luteal} label={t('Luteal phase')} />
                 </>
               )}
@@ -154,8 +160,18 @@ export default function Calendar() {
               title={t('Edit period')} onClick={() => setParams({ edit: '1' })}><Pencil size={18} /></button>
           )}
         </div>
+        {!edit && (
+          <label className="mb-2 flex min-h-8 cursor-pointer items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" className="size-4 accent-pink-600" checked={showDays}
+              onChange={event => {
+                setShowDays(event.target.checked)
+                try { localStorage.setItem(preference, event.target.checked ? '1' : '0') } catch {}
+              }} />
+            {t('Show cycle days')}
+          </label>
+        )}
         <div className="grid grid-cols-7 text-center text-xs font-bold text-muted">
-          {weekdays().map((day, i) => <div key={i} aria-label={day}>{day[0].toUpperCase()}</div>)}
+          {weekdays().map((day, i) => <div key={i} aria-label={day}>{day.slice(0, lang === 'hu' ? 3 : 1).toUpperCase()}</div>)}
         </div>
       </div>
 
@@ -191,12 +207,13 @@ export default function Calendar() {
                   }
                   return (
                     <button key={v} data-date={v} aria-pressed={selected === v} onClick={() => setSelected(v)} aria-current={today ? 'date' : undefined}
-                      className="relative flex h-11 flex-col items-center justify-center">
+                      title={k === 'ovulation' ? ovulationLabel(info?.ovulation_confirmed) : undefined}
+                      className={`relative flex flex-col items-center justify-center ${showDays ? 'h-14' : 'h-11'}`}>
                       {phase && PHASE_BAND[phase] && (
                         <>
-                          <span className="sr-only">{t(PHASE_NAME[phase])}</span>
+                          <span className="sr-only">{phase === 'ovulation' ? ovulationLabel(info?.ovulation_confirmed) : t(PHASE_NAME[phase])}</span>
                           <span aria-hidden="true" data-phase={phase}
-                            className={`absolute left-0 right-0 h-5 ${PHASE_BAND[phase]}
+                            className={`absolute left-0 right-0 h-5 ${showDays ? 'top-2.5' : ''} ${PHASE_BAND[phase]}
                               ${byDate[iso(addDays(d, -1))]?.phase !== phase ? 'rounded-l-full' : ''}
                               ${byDate[iso(addDays(d, 1))]?.phase !== phase ? 'rounded-r-full' : ''}`} />
                         </>
@@ -205,13 +222,16 @@ export default function Calendar() {
                         ${k === 'period' ? 'bg-pink-700 text-white' : ''}
                         ${k === 'predicted_period' ? 'border-2 border-dashed border-pink-600 text-pink-900 dark:border-pink-300 dark:text-white' : ''}
                         ${k === 'fertile' ? 'text-teal-900 dark:text-teal-200' : ''}
-                        ${k === 'ovulation' ? 'border-2 border-dashed border-teal-700 text-teal-900 dark:border-teal-300 dark:text-white' : ''}
+                        ${k === 'ovulation' ? ovulationStyle(info?.ovulation_confirmed) : ''}
                         ${selected === v ? 'ring-2 ring-ink ring-offset-2 ring-offset-canvas' : ''}
                         ${today ? 'underline decoration-2 underline-offset-4' : ''}`}>
                         {format(d, 'd')}
                         {info?.spotting && <span aria-label={t('Intermenstrual bleeding')} role="img" className="absolute -bottom-0.5 right-0 h-2.5 w-2.5 rotate-45 rounded-sm bg-orange-600 ring-1 ring-white" />}
                         {info?.has_log && <span role="img" aria-label={t('Logged day')} className="absolute -bottom-0.5 h-1.5 w-1.5 rounded-full bg-[#7C5CE0] ring-1 ring-card" />}
                       </span>
+                      {showDays && <span className="mt-1 h-3 text-[11px] font-bold leading-3 tabular-nums">
+                        {info?.cycle_day != null && <><span className="sr-only">{t('Cycle day')} </span>{info.cycle_day}</>}
+                      </span>}
                     </button>
                   )
                 })}

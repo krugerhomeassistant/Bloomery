@@ -68,7 +68,7 @@ export type Overview = {
 }
 export type DayInfo = {
   date: string; cycle_day: number | null; phase: string | null; chance: string | null
-  kind: 'period' | 'predicted_period' | 'fertile' | 'ovulation' | null; predicted?: boolean; flow?: string | null; has_log?: boolean; spotting?: boolean
+  kind: 'period' | 'predicted_period' | 'fertile' | 'ovulation' | null; predicted?: boolean; ovulation_confirmed?: boolean; flow?: string | null; has_log?: boolean; spotting?: boolean
 }
 export type DayLog = {
   updated_at?: string; day: string; flow: string | null; tags: Record<string, string[]>; temperature?: number | null; weight?: number | null

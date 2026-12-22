@@ -62,6 +62,9 @@ WEEKDAYS = {code: entry["weekdays"] for code, entry in LANGUAGES.items()}
 def fmt_date(d: Any, year: bool = False, weekday: bool = False) -> str:
     """'29 Jan', 'Thu 29 Jan', '7 Apr 2027' in the active language."""
     lang = LANG.get() if LANG.get() in MONTHS else "en"
+    if lang == "hu":
+        s = (f"{d.year}. " if year else "") + f"{MONTHS[lang][d.month - 1]} {d.day}."
+        return f"{s}, {WEEKDAYS[lang][d.weekday()]}" if weekday else s
     suffix = LANGUAGES[lang]["daySuffix"]
     s = f"{d.day}{suffix} {MONTHS[lang][d.month - 1]}" + (f" {d.year}" if year else "")
     return f"{WEEKDAYS[lang][d.weekday()]} {s}" if weekday else s

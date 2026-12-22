@@ -56,7 +56,7 @@ Recency-weighted cycle length, learned period length, **BBT thermal-shift ovulat
 Receive milestones, heads-ups, recaps, tips and pill reminders via native push or **ntfy, Gotify, Home Assistant or Discord**. Optionally schedule a reminder for days without a saved entry. Choose discreet wording and review recent attempts in Profile. A successful send cannot confirm that a device displayed the notification.
 
 ### 💞 Partner sharing
-A private read-only link for your partner showing where you are in your cycle, the next 5 weeks and tips on how to support you. Symptoms, moods, sex and notes are never shared, and one tap revokes the link.
+A private read-only link for your partner showing where you are in your cycle, the next 5 weeks and tips on how to support you. Partners can choose their own language. Symptom sharing is off by default. Anyone with the link can see today's entries for the symptoms and digestion items you select. This repeats daily until you stop sharing or replace or revoke the link. Moods, sex, custom tags and notes stay private.
 
 ### 🤰 Life stages
 Switch to **Pregnancy** mode for your week, due date, baby-size cards and trimester tips, or **Perimenopause** mode for wider prediction ranges, days since your last period and the 12-month menopause marker. Your history stays intact.
@@ -85,7 +85,7 @@ A daily personalised insight, a **written recap of every cycle** (tap any cycle 
 <td valign="top">
 
 ### 🌍 Languages
-Choose **English, Afrikaans, German, Danish, Dutch or Swedish** before registration or in Profile. The app, reports, notifications and Home Assistant integration include translations. **My words** lets you customise terms. See the [translation guide](CONTRIBUTING.md#translations) to add another language.
+Choose **English, Afrikaans, German, Danish, Hungarian, Dutch or Swedish** before registration or in Profile. The app, reports, notifications and Home Assistant integration include translations. **My words** lets you customise terms. See the [translation guide](CONTRIBUTING.md#translations) to add another language.
 
 ### 🏠 Built for self-hosting
 Multi-arch Docker image · ~60 MB RAM · installable **PWA** · dark mode · multi-user · argon2 passwords · **import your history from Flo, Clue, Apple Health or CSV** · **nightly backups to your server and Google Drive (optionally encrypted)** · JSON export · one-tap account deletion.
@@ -308,7 +308,7 @@ Linting, Home Assistant tests and the release process are in [CONTRIBUTING.md](C
 - [x] Partner sharing (read-only link)
 - [x] Home Assistant integration (HACS) + calendar feed
 - [x] Streaming AI replies
-- [x] Translations: English, Afrikaans, German, Danish, Dutch and Swedish (add yours, see [CONTRIBUTING.md](CONTRIBUTING.md#translations))
+- [x] Translations: English, Afrikaans, German, Danish, Hungarian, Dutch and Swedish (add yours, see [CONTRIBUTING.md](CONTRIBUTING.md#translations))
 
 Ideas and bug reports are welcome. [Open an issue](https://github.com/krugerhomeassistant/Bloomery/issues).
 

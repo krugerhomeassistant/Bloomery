@@ -1,3 +1,4 @@
+import { ovulationLabel, ovulationStyle } from '../ovulation'
 import CheckIns from '../components/CheckIns'
 import QuickActions from '../components/QuickActions'
 import { useState } from 'react'
@@ -24,7 +25,7 @@ const PHASE: Record<string, { name: string; emoji: string; text: string }> = {
   menstrual: { name: N_('Menstrual phase'), emoji: '🌺', text: N_('Rest, warmth and iron-rich foods help.') },
   follicular: { name: N_('Follicular phase'), emoji: '🌱', text: N_('Energy tends to rise as estrogen climbs.') },
   fertile: { name: N_('Fertile window'), emoji: '🌼', text: N_('Chance of pregnancy is higher now.') },
-  ovulation: { name: N_('Ovulation'), emoji: '✨', text: N_('An egg is likely released today.') },
+  ovulation: { name: N_('Predicted ovulation'), emoji: '✨', text: N_('An egg is likely released today.') },
   luteal: { name: N_('Luteal phase'), emoji: '🌙', text: N_('PMS symptoms may show up this week.') },
 }
 
@@ -72,13 +73,13 @@ export default function Today({ locked }: { locked: boolean }) {
           const k = info?.kind
           const today = isToday(d)
           return (
-            <button key={i} disabled={d > new Date()} onClick={() => openLog(iso(d))} className="flex flex-col items-center gap-1 disabled:opacity-40">
+            <button key={i} title={k === 'ovulation' ? ovulationLabel(info?.ovulation_confirmed) : undefined} disabled={d > new Date()} onClick={() => openLog(iso(d))} className="flex flex-col items-center gap-1 disabled:opacity-40">
               <span className={`text-[11px] font-bold uppercase ${today ? 'text-ink' : 'text-muted'}`}>{today ? t('Today') : format(d, 'EEEEE')}</span>
               <span className={`relative grid h-9 w-9 place-items-center rounded-full text-sm font-bold transition
                 ${k === 'period' ? 'bg-pink-500 text-white' : ''}
                 ${k === 'predicted_period' ? 'border-2 border-dashed border-pink-400 text-pink-500' : ''}
                 ${k === 'fertile' ? 'text-teal-500' : ''}
-                ${k === 'ovulation' ? 'border-2 border-teal-400 text-teal-600' : ''}
+                ${k === 'ovulation' ? ovulationStyle(info?.ovulation_confirmed) : ''}
                 ${today && !k ? 'bg-ink text-canvas' : ''}
                 ${today && k ? 'ring-2 ring-ink ring-offset-2 ring-offset-canvas' : ''}`}>
                 {format(d, 'd')}
@@ -164,14 +165,14 @@ export default function Today({ locked }: { locked: boolean }) {
           <SectionTitle>{t('Current cycle')}</SectionTitle>
           <div className={`card grid divide-x divide-line p-4 text-center ${ov.hormonal ? 'grid-cols-2' : 'grid-cols-3'}`}>
             <Stat label={t('Started')} value={format(parseISO(ov.current_cycle.start), 'MMM d')} />
-            {!ov.hormonal && <Stat label={t('Ovulation')} value={format(parseISO(ov.current_cycle.ovulation), 'MMM d')} tone="teal" />}
+            {!ov.hormonal && <Stat label={ovulationLabel(ov.current_cycle.ovulation_confirmed)} value={format(parseISO(ov.current_cycle.ovulation), 'MMM d')} tone="teal" />}
             <Stat label={t('Avg cycle')} value={`${ov.predicted_cycle_length}d`} />
           </div>
         </>
       )}
       <div className="h-6" />
 
-      <Sheet open={showInsight} onClose={() => setShowInsight(false)} title={<span className="flex items-center gap-2"><Sparkles className="text-[#7C5CE0]" size={20} /> Today's insight</span>}>
+      <Sheet open={showInsight} onClose={() => setShowInsight(false)} title={<span className="flex items-center gap-2"><Sparkles className="text-[#7C5CE0]" size={20} /> {t("Today's insight")}</span>}>
         <div className="px-5 pb-8">
           <p className="whitespace-pre-wrap leading-relaxed">{daily.data?.content}</p>
           {daily.data?.error && <p className="mt-3 text-xs text-muted">{t('AI unavailable:')} {daily.data.error}</p>}
@@ -210,7 +211,7 @@ export default function Today({ locked }: { locked: boolean }) {
 function Stat({ label, value, tone }: { label: string; value: string; tone?: 'teal' }) {
   return (
     <div>
-      <div className="text-xs font-bold text-muted">{label}</div>
+      <div className="px-1 text-xs font-bold text-muted [overflow-wrap:anywhere]">{label}</div>
       <div className={`text-lg font-black ${tone === 'teal' ? 'text-teal-500' : ''}`}>{value}</div>
     </div>
   )

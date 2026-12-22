@@ -68,6 +68,21 @@ def test_thermal_shift():
     assert detect_thermal_shift(temps) == base + D(days=11)
 
 
+def test_calendar_distinguishes_predictions_from_thermal_shifts():
+    start = date(2026, 1, 1)
+    today = start + D(days=16)
+    temps = {start + D(days=i): 36.3 if i < 12 else 36.7 for i in range(16)}
+    engine = Engine(Profile(), today, bleed(start), temps=temps)
+    markers = [d for d in engine.calendar(start, start + D(days=50)) if d["kind"] == "ovulation"]
+    assert [(d["date"], d["ovulation_confirmed"]) for d in markers] == [("2026-01-12", True), ("2026-02-12", False)]
+    # An estimate remains an estimate once its date has passed.
+    past = Engine(Profile(), today, bleed(start)).day_info(start + D(days=14))
+    assert not past["predicted"] and not past["ovulation_confirmed"]
+    for profile in (Profile(hormonal=True), Profile(mode="pregnancy", lmp=start)):
+        days = Engine(profile, today, bleed(start), temps=temps).calendar(start, start + D(days=50))
+        assert not any("ovulation_confirmed" in d for d in days)
+
+
 def test_calendar_marks_predictions():
     start = date(2026, 1, 1)
     e = Engine(Profile(), date(2026, 1, 10), bleed(start))
@@ -147,3 +162,13 @@ def test_doctor_report():
     assert {s["label"] for s in r["symptoms"]} == {"Cramps"}  # sex logs never in the report
     assert r["cycles"][0]["heavy_days"] == 1 and r["pill"] == {"taken": 0, "missed": 1}
     assert build(eng, logs, user, today, 6, include_notes=True)["notes"][0]["text"] == "ouch"
+
+
+def test_calendar_cycle_numbers_cross_months_and_restart_at_periods():
+    start, second = date(2026, 1, 25), date(2026, 2, 22)
+    engine = Engine(Profile(), second + D(days=6), bleed(start, second))
+    assert engine.day_info(start - D(days=1))["cycle_day"] is None
+    assert engine.day_info(date(2026, 2, 1))["cycle_day"] == 8
+    for first in (start, second, engine.next_period):
+        assert engine.day_info(first)["cycle_day"] == 1
+        assert engine.day_info(first + D(days=1))["cycle_day"] == 2

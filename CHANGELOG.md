@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+- Show optional cycle days, distinguish predicted ovulation from a temperature shift and add a partner calendar key.
+- Add Hungarian and independent language selection for partner links. Owners can opt into sharing selected symptoms for the current day. Adapted from [Gábor Szellő’s contribution](https://github.com/krugerhomeassistant/Bloomery/pull/22).
+
 - Schedule an optional reminder for days without a saved entry, hide details in notifications and check delivery attempts in Profile.
 - Configure quick actions on Today and keep the daily log accessible beside the cycle ring.
 - Load earlier months in the calendar and follow phase bands across week and month boundaries.

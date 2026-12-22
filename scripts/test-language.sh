@@ -13,6 +13,7 @@ for n in {1..50}; do
   kill -0 "$pid"
   if grep -q 'Uvicorn running on' "$BLOOMERY_DATA_DIR/server.log"; then
     node scripts/test-language.cjs
+    node scripts/test-partner.cjs
     node scripts/test-display-name.cjs
     node scripts/test-picture.cjs
     node scripts/test-catalog.cjs
