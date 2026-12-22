@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+- Schedule an optional reminder for days without a saved entry, hide details in notifications and check delivery attempts in Profile.
+- Configure quick actions on Today and keep the daily log accessible beside the cycle ring.
+- Load earlier months in the calendar and follow phase bands across week and month boundaries.
+
 - Offer optional, per-profile check-ins on Today with topic and frequency controls.
 
 - Preview, replace or remove a private profile picture. Only the cropped pixels are sent to the server.

@@ -29,17 +29,21 @@ keys or incompatible placeholders. The backend tests also validate Home Assistan
 
 ## Checks (same as CI)
 
-`scripts/check.sh` runs the lint, test and build gates below; `ln -sf ../../scripts/check.sh .git/hooks/pre-push` runs it before every push.
+`scripts/check.sh` runs Ruff, backend tests, the frontend translation check and the build. Run the Home Assistant checks separately from the repository root.
 
 ```bash
 pip install ruff && ruff check . && ruff format --check .
 python -m pytest backend/tests
-cd frontend && npm run i18n && npm run build   # i18n: every t()/N_() string must be in src/locales/af.ts
+(cd frontend && npm run i18n && npm run build)
 # Home Assistant integration (Python 3.13)
 pip install pytest-homeassistant-custom-component mypy
 python -m pytest -c tests_ha/pytest.ini tests_ha --cov=custom_components.bloomery --cov-fail-under=95
 mypy custom_components/bloomery
 ```
+
+## Optional browser checks
+
+After building the frontend, install Chrome and make Playwright available to Node and uvicorn available on PATH. From the repository root run `bash scripts/test-language.sh` for multilingual UI checks and `bash scripts/test-tracking.sh` for the daily log. Both start a temporary server with an isolated database. Use Node 24 or later for `node --test frontend/sleep.test.mjs`.
 
 ## Releasing (maintainers)
 
