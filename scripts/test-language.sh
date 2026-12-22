@@ -20,6 +20,8 @@ for n in {1..50}; do
     node scripts/test-actions.cjs
     node scripts/test-calendar.cjs
     node scripts/test-layout.cjs
+    node scripts/test-check-ins.cjs
+    node scripts/test-notifications.cjs
     exit 0
   fi
   sleep .2
